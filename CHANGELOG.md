@@ -1,0 +1,70 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Project skeleton: vision, roadmap, architecture, data model, reconciliation spec, parsers,
+  testing, decisions, release, privacy, glossary, and community docs.
+- AGPL-3.0-only license.
+- `AGENTS.md` and D-011 documenting that `extract.py` is a local prototype, not product code.
+- Design-review hardening pass (2026-12-10, docs only):
+  - D-013 merge-stage hardening: ref-conflict and load-claim guards against the wallet
+    top-up false-merge, plus wrapper→card merge targeting (`RECONCILIATION.md` §5.1–§5.2).
+  - D-014 encrypted full-store backup export (proposed) resolving the no-cloud-backup vs.
+    user-backup-responsibility tension.
+  - Coverage checks: session-level `coverage_gaps` for missing statement periods
+    (`RECONCILIATION.md` §14).
+  - Explicit handled/deferred movement-type table (refunds, cashback, EMI — `RECONCILIATION.md` §13)
+    and cross-currency policy (`RECONCILIATION.md` §15).
+  - Engine-language decision: Rust single core, Android first (D-006 accepted; no formal spike).
+  - Storage decision: SQLite embedded, deferred to Phase 2 (D-015).
+  - `extract.py` personal-data scrub required before code work (D-016).
+  - Phase 0 fixture-builder tooling (`ROADMAP.md`, `PARSERS.md`).
+  - Export income/expense derivation rules (`EXPORT.md` §2.1); split-child `id` rule
+    (`DATA_MODEL.md` §1); hostile-file resource-limit tests (`TESTING.md` §8).
+  - `AGENTS.md` guardrail: do not remove review-encoded guards/rationale without reading the
+    linked ADR.
+- Doc-review hardening (2026-12-11, docs only):
+  - D-017 account identity via local salted `account_key` (pairing works without a store).
+  - D-018 PDF text extraction owned by the Rust core (resolves the core-vs-shell contradiction).
+  - D-019 card-bill settlement matching tiers (ref / issuer+amount / marker+amount / partial).
+  - D-020 merge-guard refinements: load-claim scoped to cross-account rows, plus load-narration
+    and settlement-target reserves for ref-less rows.
+  - D-021 cross-session ledger as the union of committed sessions.
+  - D-022 sign inference fails closed (no silent debit default); confirmed vs. pending totals.
+  - D-023 file provenance by hash/sanitized label, never raw filename.
+  - Name screening for D-009 (domains/GitHub/npm); ground-truth labeling plan in `TESTING.md`; session
+    partial-failure rules; fixture-PII `.gitignore` caveat.
+
+### Changed
+
+- Project named **Sumpair** (D-009); `expense` was the working title. Formal trademark clearance
+  and domain purchase are still pending.
+
+- Shell direction: Android app accepted as first user-facing shell (D-006); Rust single core
+  accepted (D-006); iOS via FFI later.
+- Disposition renamed `kept` → `posted`; row-accounting aggregate renamed `kept` → `surviving`
+  (D-013; `DATA_MODEL.md`, `RECONCILIATION.md` §11, `EXPORT.md`, `TESTING.md`, `GLOSSARY.md`).
+- Sign-unknown rows now fail closed and are excluded from confirmed totals (D-022, replacing the
+  prior "assume debit + warn" rule).
+- Default ledger export includes only `committed` sessions (D-021).
+- `DECISIONS.md` reordered numerically (D-015/D-016 moved after D-014); stale "platform/language
+  pending" wording updated to reflect D-006/D-018; personal tokens removed from doc examples.
+
+### Fixed
+
+- Nothing yet (pre-alpha).
+
+### Security
+
+- Established privacy/security principles (no telemetry, no credentials, local-first).
+
+## [0.0.0] - TBD
+
+- Planning phase. No functional release.

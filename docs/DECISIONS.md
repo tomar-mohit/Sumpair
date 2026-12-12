@@ -1,0 +1,588 @@
+# Decisions (ADR log)
+
+> Architecture/Decision Records. Each decision gets an ID, context, decision, and consequences.
+> Add a new entry rather than editing history; supersede explicitly.
+
+## How to use
+
+- Format: `D-XXX: Title` with **Status**, **Context**, **Decision**, **Consequences**.
+- Status: `proposed`, `accepted`, `superseded by D-YYY`, `rejected`.
+- One decision per concern; link related docs.
+
+---
+
+## D-001: License — AGPL-3.0-only
+
+**Status:** accepted (pending final copyright-holder name)
+
+**Context:** The goal is *maximum legal protection* for the project and its reconciliation engine,
+including against closed-source forks and against re-hosting as a proprietary network service.
+
+**Options considered:**
+
+| License | Copyleft | Network/SaaS clause | Patent grant | Notes |
+|---|---|---|---|---|
+| MIT / Apache-2.0 | No (permissive) | No | Apache yes | Anyone can take it private. Not "maximum protection". |
+| GPL-3.0 | Strong | **No** | explicit | A company could run a modified version as SaaS without publishing. |
+| **AGPL-3.0** | Strong | **Yes** | explicit | Closes the SaaS loophole; strongest standard copyleft. |
+| AGPL-3.0-only | Strong | Yes | explicit | Same as above, no auto-upgrade to future versions. |
+
+(Note: there is no "Apache v3"; the current Apache license is 2.0.)
+
+**Decision:** Use **AGPL-3.0-only**. Full text in [`../LICENSE`](../LICENSE).
+
+**Consequences:**
+
+- Anyone distributing the software, or **running a modified version as a network service**, must
+  release source under AGPL.
+- Maximum protection, but **lower adoption** than permissive licenses; some companies ban AGPL.
+- To keep the option of future **dual licensing**, all contributors must assign or sign a CLA
+  (open question, see D-008). Without a CLA, dual licensing is not possible.
+- The license does **not** protect the **name/logo**; a trademark policy is separate (see D-009).
+- This is a legal choice, not a security measure.
+
+---
+
+## D-002: Local-first, no telemetry
+
+**Status:** accepted
+
+**Context:** The core value and trust proposition is privacy. Any server-side data or telemetry
+undermines it.
+
+**Decision:** No accounts, no cloud processing, no outbound network calls by default. Optional
+features that need the network (community catalogue, AI) are opt-in and documented.
+
+**Consequences:** Harder to gather analytics; must design for offline first; privacy is testable
+and provable. Related: `PRIVACY.md`, `TESTING.md` §8.
+
+---
+
+## D-003: PDF/CSV import first; Account Aggregator parked
+
+**Status:** accepted
+
+**Context:** India's Account Aggregator framework is regulated (FIU status, capital, compliance).
+A free open-source project cannot realistically be an FIU.
+
+**Decision:** Build the product on user-provided statement files (PDF/CSV/Excel). Treat AA and
+direct bank feeds as far-future, partner-dependent, and **not promised**.
+
+**Consequences:** Parsing/reconciliation robustness becomes the moat; no regulatory burden now.
+Related: `VISION.md` §2, `ROADMAP.md` Phase 6.
+
+---
+
+## D-004: Reconciliation engine is the core IP
+
+**Status:** accepted
+
+**Context:** PDF→CSV is commoditized. The defensible, hard-won value is wrapper merging, reversal
+handling, own-transfer pairing, discount reconciliation, and explainable evidence.
+
+**Decision:** Invest in a clean, tested reconciliation core before breadth (banks) or features
+(charts/AI).
+
+**Consequences:** Phase 0/1 focus on the engine + one flow. Related: `RECONCILIATION.md`.
+
+---
+
+## D-005: Fixtures are synthetic/anonymized only
+
+**Status:** accepted
+
+**Context:** Committing real statements would leak personal data and break user trust.
+
+**Decision:** Only synthetic or fully anonymized fixtures enter the repo; every bug fix adds a
+synthetic repro.
+
+**Consequences:** Some bugs need synthetic reproduction; test data policy enforced in review.
+
+---
+
+## D-006: Application shell — ACCEPTED (Android-first, Rust core)
+
+**Status:** accepted
+
+**Context:** Need a local-first UI that non-developers can use. The project began as a personal
+script (`extract.py`) to sequence transactions by date across multiple banks/wallets; the
+reconciliation engine (dedupe, wrapper merge, reversals, own-transfers, discounts, evidence)
+is the defensible core IP, not PDF parsing or a UI framework. Target users: privacy-conscious
+people with multiple accounts/cards/wallets, starting in India, iPhone possible later, and a
+possible evolved finance app far beyond the horizon (monetization not ruled out but not the
+near-term focus).
+
+**Options considered:** Android app (Kotlin/Compose); browser-only WASM; Tauri desktop; CLI-first.
+Engine-language candidates: Rust single-core vs Python throwaway spike vs TS/WASM-first.
+
+**Decision:**
+- **Shell:** Android app (Kotlin/Compose) is the first user-facing shell; CLI exists from Phase 0
+  as the reference wrapper and test harness. iPhone/iOS is a later shell via the same core FFI.
+- **Engine language:** Rust as a single portable core (CLI + Android via JNI/UniFFI + WASM +
+  iOS via FFI). No formal spike is required; the choice is validated by intent (one core, every
+  shell; PDF/reconciliation logic as moot; offline-first; small APK; no runtime to bundle).
+  A Python spike would require a rewrite for iOS and is not pursued.
+
+**Consequences:**
+- Engine stays shell-agnostic behind a stable C/FFI boundary; shells only present/edit, never
+  re-implement parsing or reconciliation (see D-012).
+- Android is the first user-facing shell; CLI is the reference wrapper/test harness from Phase 0.
+- The core must compile to a static library callable from Kotlin (JNI/UniFFI), Swift/Obj-C (iOS
+  FFI), and WASM; keep the core pure logic (integer minor units, deterministic IDs, evidence)
+  and platform-specific PDF extraction in the shell/JNI layer where needed.
+- This ADR replaces the previous "time-boxed spike" language; no spike exit criteria remain.
+
+## D-007: No credentials, ever
+
+**Status:** accepted
+
+**Decision:** The product never requests or stores bank credentials, OTPs, PINs, or net-banking
+passwords. Statement PDF passwords are used transiently, never persisted.
+
+**Consequences:** No credential-based bank integrations, now or later. Related: `PRIVACY.md`, `SECURITY.md`.
+
+---
+
+## D-008: Contributor licensing — OPEN
+
+**Status:** proposed
+
+**Context:** AGPL is the base license. A CLA would enable future dual licensing; a DCO is lighter.
+
+**Decision:** TBD — choose CLA vs. DCO (and copyright ownership) before accepting code.
+
+**Consequences:** If CLA desired, add it to `CONTRIBUTING.md` before the first code PR.
+
+---
+
+## D-009: Trademark / brand — Sumpair
+
+**Status:** accepted (name chosen 2026-12-11; formal clearance pending)
+
+**Context:** A license does not protect the project name/logo; forks could misrepresent.
+
+**Decision:** Adopt **Sumpair** ("sum + pair": totals plus transaction pairing) as the project
+name, retiring the `expense` working title. It was screened on 2026-12-11 via IANA/registry RDAP
+(domain registration), `github.com/<name>`, and npm: `.com`, `.app`, `.org`, `.dev`, the GitHub
+handle, and the npm package were all free, and no finance product of that name was found (only a
+C++ function name and SUMPAR, an aerospace firm one letter off).
+
+Screening evidence:
+
+| Candidate | Idea | `.com` | `.app` / `.org` / `.dev` | GitHub / npm | Collision notes |
+|---|---|---|---|---|---|
+| **Sumpair** | sum + pair (totals + transaction pairing) | available | all available | available / available | only a C++ function name and SUMPAR (aerospace, one letter off); no finance product — **chosen** |
+| **Sumkira** | coined, "sum" + soft ending | available | all available | available / available | no direct hit; Sumira (healthcare) and Sumikura (manufacturing) are adjacent |
+| **Reconpair** | recon + pair | available | all available | available / available | no product found; "recon" reads security/military |
+| **Pairjoin** | pair + join | available | all available | available / available | generic programming phrase; no product |
+| ~~Koncila~~ | coined from "concile" | available | all available | available / available | **rejected** — KONCILIA is established bank-reconciliation software |
+| Samanjas | literal "reconciliation" | taken | app + dev available | taken / available | best meaning, but namespace blocked |
+| Tulan | "weighing / balance" | taken | dev only | taken / available | blocked |
+
+**Decision rule:** If formal clearance fails for Sumpair, fall back to the next clean candidate
+(**Sumkira**), then **Reconpair** / **Pairjoin**.
+
+Earlier rejects (existing finance products): `Lekh`/`Lekha`/`Lekhhaa`, `Jod`, `Sahi`, `Hisab`,
+`Praman`, `Sthir`, `Ledgerly`, `Khata`/`KhataBook`/`Vyapar`/`Milaap`/`Tally`; `expense` is generic
+and effectively untrademarkable.
+
+**Consequences:** Before public use, run a formal trademark search (IN class 9/36/42, US class
+9/42), check the Play Store name, and register `sumpair.com` (plus `.app`/`.org`/`.dev`) promptly.
+Domain checks are a snapshot, not legal advice. The local repo folder and package identifiers can
+keep `expense` until code starts. Related: `README.md`.
+
+---
+
+## D-010: Community catalogue privacy shape — OPEN (Phase 4)
+
+**Status:** proposed
+
+**Context:** Crowd-sourcing merchant categories risks leaking personal data.
+
+**Decision sketch:** Contribute only normalized `payee/UPI-handle -> category` mappings; no
+amounts, dates, refs, IDs, or free-text. Opt-in, moderated, locally overridable.
+
+**Consequences:** Requires normalization + moderation design before Phase 4.
+
+---
+
+## D-011: `extract.py` is a local prototype, not product code
+
+**Status:** accepted
+
+**Context:** The reconciliation idea was first validated with a personal Python script
+(`extract.py`) run manually on real statements in this folder. It assumes personal data
+(own-name regex, statement password from `.env`, personal `providers.csv`) and was written
+before the decision to build an app.
+
+**Decision:** Keep `extract.py` at the repo root as a reference prototype only. It is **not**
+ported as-is into the Android app or engine; product code starts fresh with synthetic fixtures.
+Its local inputs and outputs stay gitignored.
+
+**Consequences:** A new session must not mistake `extract.py` for the app or expect the
+documented `core/`/`shells/` structure to exist. The prototype can be moved or deleted once
+the engine exists. Related: `../AGENTS.md`, D-006, D-012.
+
+---
+
+## D-012: Core engine + thin shells in one repo
+
+**Status:** accepted
+
+**Context:** The engine must serve several shells (CLI, Android, iOS via FFI, browser WASM,
+desktop) without forking reconciliation logic. Two separate repos were considered.
+
+**Decision:**
+
+- One repo, `core/` (engine library + schemas + fixtures contract) plus `shells/` (thin
+  wrappers: `cli`, `android` first, later `ios`, `web`/desktop). Shells only present/edit;
+  they never re-implement parsing or reconciliation.
+- The cross-shell contract is the versioned schema (`DATA_MODEL.md`) plus golden fixtures,
+  not a language-specific API. Engine language is Rust (D-006) with a stable C/FFI boundary.
+- Android is the first user-facing shell (D-006); CLI exists from Phase 0 as the reference
+  wrapper and test harness.
+
+**Consequences:**
+
+- One repo avoids contract duplication and version skew between engine and shells; revisit
+  splitting only if team/tooling needs diverge.
+- Engine language portability becomes a hard constraint (see D-006): pick an implementation
+  that can target CLI + Android + WASM, or budget for a rewrite.
+- Fixtures and schemas are the long-lived assets; shell code is disposable by comparison.
+
+---
+
+## D-013: Merge-stage hardening — guards instead of reordering
+
+**Status:** accepted (spec-level; implementation lands with Phase 0)
+
+**Context:** The 2026-12-10 design review found two double-count / mis-merge hazards in the
+spec as written:
+
+1. **Wallet top-up false-merge.** `merge_wrappers` runs before `pair_own_transfers`, and the
+   `exact` tier matches same sign + same amount + bank date within 1 day. Scenario: load
+   ₹1000 into a wallet (bank debit −1000), then spend ₹1000 from that wallet the same day
+   (wallet debit −1000). The wallet **payment** row can claim the bank **top-up** row via
+   `exact` — same sign, same amount, same day — even though the two rows are unrelated (the
+   top-up's true counterpart is the wallet *credit*, which has the opposite sign and never
+   matched `exact` in the first place).
+2. **Card-funded wrapper spend has no target.** `merge_wrappers` only attaches wrapper rows to
+   *bank* rows, but a wallet payment funded by a credit card has no bank row for the spend
+   (the bank only ever sees the later bill payment). If the user loads both the wallet and
+   the card statement, the wallet row and the card row can both survive as spend — the exact
+   double-count this project exists to prevent.
+
+**Alternatives considered:**
+
+| Option | Verdict | Why |
+|---|---|---|
+| Reorder: run a ref-based own-transfer pre-pass before merge | **Rejected** | Interacts badly with `drop_reversals` (which must run after merge but before the main transfer pass): a reversed self-transfer could be claimed as a transfer before its reversal is cancelled, or the pre-pass would need reversal-awareness — i.e. it re-implements ordering constraints inside a sub-pass. Higher blast radius (stage list in `RECONCILIATION.md` §3 and `ARCHITECTURE.md` §3.3/§4) for the same protection. |
+| Guards inside `merge_wrappers` (chosen) | **Accepted** | No stage order changes; the two hazards are closed by tightening *when* `exact` may fire and *which bank rows* are eligible. Fail-closed: blocked claims fall through to `unmatched`/`own_transfer`, which are surfaced — never silently dropped. |
+
+**Decision:** two guards in `merge_wrappers` plus a second merge target:
+
+1. **Ref-conflict guard** — the `exact` tier does not fire when both rows carry typed refs and
+   none are equal. (The `ref` tier already requires same-type equality; `exact` previously
+   ignored refs entirely, which is the hole.)
+2. **Load-claim guard** — a bank row that shares a typed ref with an opposite-sign row (a
+   wallet-load / transfer leg) is excluded from wrapper merge; that ref is reserved for
+   `pair_own_transfers`.
+3. **Wrapper→card targeting** — wrapper rows may also attach to card rows (`source_kind: card`)
+   using the same tiers; bank rows are claimed first, then card rows; a row is consumed at most
+   once across all targets. The card row is authoritative for amount/date, consistent with
+   `RECONCILIATION.md` §2.
+
+Full spec: `RECONCILIATION.md` §5 (Guards). Test vectors: `RECONCILIATION.md` §16.
+
+**Consequences:**
+
+- The guards are **load-bearing, not redundant commentary** — do not remove them as
+  "over-specification" (see the rule added to `AGENTS.md`).
+- `exact` becomes stricter: wrapper rows without refs still match as before; rows *with*
+  conflicting refs now stay `unmatched` + flagged, which is the correct fail-loud outcome.
+- New test vectors are mandatory in Phase 0 (top-up scenario, ref conflict, load claim,
+  wrapper→card, bill-payment non-claim).
+- **Extended by D-020:** load-claim applies only to cross-account/source opposite-sign rows, and
+  two ref-less reserves (load-narration, settlement-target) protect the same hazards.
+
+---
+
+## D-014: Encrypted full-store backup export
+
+**Status:** proposed (format TBD; must be settled before Phase 2 persistence ships)
+
+**Context:** `ARCHITECTURE.md` §7 deliberately disables platform cloud backup so statements are
+not silently copied off-device, while `PRIVACY.md` §7 told users to handle "their own backup
+responsibility" with no mechanism defined. That is a tension: users who lose their device lose
+every session, edit, and rule, and there was no safe alternative to cloud backup.
+
+**Decision sketch:** a **user-initiated, local-only, encrypted export of the whole store**
+(accounts, sessions, rows, edits, rules) as a single file the user stores wherever they want
+(e.g. their own encrypted drive). Distinct from the ledger export in `EXPORT.md` (a data
+projection) — this is a full restore artifact.
+
+- Never automatic, never scheduled, never uploaded; produced only on explicit user action.
+- Encryption format and key handling are TBD (candidate: age/passphrase-based); must not store
+  the passphrase in the exported file or in logs.
+- Restore path must round-trip row ids, edits, and evidence (same compatibility rules as
+  `DATA_MODEL.md` §7).
+
+**Consequences:** schema work in Phase 2 must keep the store exportable/restorable; opens a
+follow-up design (format, KDF, migration). Tracked as an open question in
+`ARCHITECTURE.md` §8. Related: `PRIVACY.md` §7.
+
+---
+
+## D-015: Local store — SQLite embedded, deferred to Phase 2
+
+**Status:** accepted
+
+**Context:** The engine must be pure and testable without a storage dependency in Phase 0, but
+the app ultimately needs import sessions, undo/redo, review history, and user-edits keyed by
+stable row IDs.
+
+**Options considered:** SQLite embedded vs plain JSON/CSV files for v1.
+
+**Decision:** SQLite embedded, introduced behind an abstraction in Phase 1/2. Phase 0 engine
+runs in-memory only; no storage dependency. The row/session schema (`DATA_MODEL.md`) is fixed
+now so the store can land later without migration churn.
+
+**Consequences:**
+- Phase 0 deliverables are adapter/normalize/reconcile/export on fixtures; no `store/` module.
+- `DATA_MODEL.md` §3 (sessions), §6 (storage tables) describe the target; implementation is
+  deferred.
+- An abstraction over the store lets a future swap (e.g. plain files) be mechanical, not
+  architectural.
+
+---
+
+## D-016: `extract.py` — reference prototype only; scrub personal data before code work
+
+**Status:** accepted
+
+**Context:** `extract.py` is a personal local-only script that validates the reconciliation idea on
+real statements. It bakes in personal data: a hardcoded own-name regex, a statement password
+from `.env`, a hardcoded default `--from` date, and a personal `providers.csv` seed. This data is
+present in the file today, not merely in gitignored artifacts (including name, address, and
+account fragments in narration/footer filters).
+
+**Decision:** Keep `extract.py` at the repo root as a reference prototype only (D-011). Do **not**
+port it as-is into the engine or Android app. Before any product code is written, scrub the
+personal assumptions from any reference use of it:
+- remove the hardcoded own-name regex,
+- remove `.env` / statement-password dependency,
+- remove the hardcoded default `--from` date,
+- do not seed `providers.csv` with personal labels.
+
+**Consequences:** Product code starts fresh with synthetic fixtures and user-configured own-name
+patterns (`RECONCILIATION.md` §7 note: own-name detection must be user-configured, never
+hardcoded).
+
+- **Publication gate:** the repository (including `extract.py`) must not be made public until the
+  scrub above is complete. Name, address, and account fragments in narrations/footer filters count
+  as personal data even though `.env`/`providers.csv` are gitignored.
+- Until the scrub lands, treat `extract.py` as an unredacted local artifact: do not publish,
+  package, or share it.
+
+---
+
+## D-017: Account identity — local hashed account key
+
+**Status:** accepted (spec-level; hash algorithm and salt storage land in Phase 0)
+
+**Context:** Own-account transfer pairing joins on `account_id`
+(`RECONCILIATION.md` §7), but `account_id` is null until an Account entity exists and Phase 0 has
+no store. Coverage checks and the cross-session ledger also need a stable identity per statement
+account. The product must never store full account/card numbers (`DATA_MODEL.md` §8).
+
+**Options considered:** (a) use `account_label` text — rejected: fragile and user-editable;
+(b) store the full account number — rejected: violates the privacy model; (c) local salted hash —
+chosen.
+
+**Decision:**
+- Adapters emit a non-reversible **`account_key`** = fixed-length hash of a per-install salt plus
+  the normalized institution + account/card identifier (digits only, separators stripped).
+- `account_key` is internal only: never exported, never placed in evidence `detail`, logs, or
+  community payloads.
+- A user-facing `account_id` (Account entity) maps to one or more `account_key` values once the
+  user confirms an account. Before confirmation, pairing and coverage may use `account_key`
+  directly, so Phase 0 works without a store.
+- No identifier available (some CSV/Excel exports): fall back to a user label and mark pairing
+  disabled with a warning. Never guess that two statements are the same account.
+- Per-install salts mean identities do not survive a store wipe; that is acceptable and
+  documented.
+
+**Consequences:** `account_key` is added to the normalized row; pairing/coverage semantics stop
+depending on user-created accounts; hash/salt implementation and rotation are Phase 0 tasks;
+`account_key` must be treated as sensitive metadata in exports and tests.
+
+---
+
+## D-018: PDF text extraction lives in the Rust core
+
+**Status:** accepted (library choice validated at Phase 0)
+
+**Context:** D-006/D-012 require one engine that serves CLI, Android, iOS, and WASM. Earlier text
+said platform-specific PDF extraction "lives in the shell/JNI layer," which would duplicate
+extraction per shell and make outputs non-deterministic across platforms.
+
+**Options considered:** (a) per-shell extraction — rejected as the default: duplicated logic,
+divergent text extraction, weaker determinism; (b) extraction in the core behind a trait —
+chosen.
+
+**Decision:**
+- The core owns **PDF text extraction** behind an internal trait. Shells pass file bytes plus a
+  transient password and receive text/normalized rows; shells never extract text themselves.
+- Encrypted PDFs are opened in-core using the transient password; the password is never persisted
+  (D-007).
+- Initial candidate: a Rust binding to PDFium (BSD-licensed) behind the trait; a pure-Rust backend
+  may be evaluated if packaging/WASM constraints demand it.
+- OCR of scanned/image-only PDFs remains explicitly unsupported (warning), as in `PARSERS.md`.
+
+**Consequences:** one deterministic extraction path across shells; a native dependency enters the
+build (licensing, packaging, and WASM support must be verified); Phase 0 needs text-quality and
+performance benchmarks on synthetic fixtures; if PDFium cannot meet the WASM/size target, revisit
+the backend behind the same trait (not the architecture).
+
+---
+
+## D-019: Card-bill settlement matching tiers
+
+**Status:** accepted (spec-level; tolerances are rule-versioned defaults)
+
+**Context:** `RECONCILIATION.md` §8.1 required matching a bank debit to "the card statement
+total" without tiers, tolerance, window, or per-card identity. Exact-total matching breaks on
+partial payments, fee/interest lines, multiple cards, and multi-cycle bills.
+
+**Decision:** classify bank debits as settlement via ranked tiers (strongest first), matched by
+`account_key`/per-card identity where available:
+
+1. `settlement:ref` — a shared typed ref with a card-statement payment row.
+2. `settlement:issuer+amount` — debit to the card issuer / known bill-pay payee matching a card
+   statement total exactly in integer minor units (no tolerance until a fixture justifies one),
+   within a window around the due date (default ±5 days, rule-versioned).
+3. `settlement:marker+amount` — settlement narration marker (`CRED`, `BILLPAY`, `AUTOPAY`, issuer
+   name) plus matching total.
+4. `settlement:partial` — several bank debits in the window summing to a card total; link all,
+   keep the card rows `posted`.
+
+Rules:
+- Never match by amount alone across different cards when more than one card could claim it;
+  ambiguity stays `unmatched` + `warning` (or a suggested settlement, if a marker exists).
+- No card statement loaded: keep the bank row and flag; never silently drop it.
+- Settlement-target bank rows are reserved from `merge_wrappers` (`RECONCILIATION.md` §5.1,
+  D-020) so only this stage consumes them.
+- Evidence: `kind: card_settlement`, rule code as above, opaque `account_key`, amounts, window.
+
+**Consequences:** settlement becomes testable and explainable; partial/multi-card fixtures are
+mandatory; tolerances/windows live in `rule_version` and may change without rewriting stored
+evidence.
+
+---
+
+## D-020: Merge-guard refinements (extends D-013)
+
+**Status:** accepted (spec-level; implementation lands with Phase 0)
+
+**Context:** Review of D-013 found three residual holes:
+
+1. **Guard 2 over-fires.** Load-claim excluded a bank row sharing a ref with *any* opposite-sign
+   row. A reversal credit on the same account also qualifies, which can block the wrapper merge
+   that must happen before reversals and let a reversed wrapper payment survive as spend.
+2. **Ref-less top-up claim.** Guard 1 needs refs on both sides and Guard 2 needs the mirror wallet
+   credit loaded. A ref-less wrapper row can still `exact`-match a bank top-up when the funding
+   wallet statement is absent.
+3. **Settlement target not reserved.** A ref-less wrapper row can claim a card-bill bank row by
+   amount/date before `classify_settlements` runs.
+
+**Decision:**
+1. **Guard 2 scope:** only opposite-sign rows on a **different account/source** count as a load
+   leg. Same-account reversal credits do not trigger load-claim.
+2. **Load-narration reserve:** bank rows whose narration matches a per-source load/top-up marker
+   are excluded from wrapper merge even without a ref/mirror row; they surface as unpaired
+   own-transfer candidates (`warning`).
+3. **Settlement-target reserve:** bank rows whose narration matches settlement markers
+   (`CRED`/bill-pay/issuer/autopay) are excluded from wrapper merge; only
+   `classify_settlements` (D-019) consumes them.
+4. All reserves fail closed: blocked rows become `unmatched`/`warning`, never silently dropped.
+
+**Consequences:** D-013 remains; add the test vectors in `RECONCILIATION.md` §16 (reversed wrapper
+payment, ref-less top-up, ref-less wrapper vs card bill). The reversed-wrapper case must prove no
+phantom spend survives.
+
+---
+
+## D-021: Ledger across sessions — committed-session union
+
+**Status:** accepted (Phase 2; `occurrence` scope and balance continuity remain open)
+
+**Context:** Sessions are import batches (`DATA_MODEL.md` §3), but the product promises "one
+truthful ledger." There was no spec for how N sessions combine, how overlapping/superset re-imports
+reconcile across sessions, or what the default export contains.
+
+**Decision:**
+- The ledger is the deterministic **union of `committed` sessions** in commit order.
+- Rows are deduped across sessions by stable content `id`; the same logical row re-imported keeps
+  its `id` and updates in place instead of duplicating.
+- Lifecycle: `imported → reviewed → committed`; only `committed` sessions feed the default export.
+  Undo returns the ledger to the previous committed set.
+- `occurrence` scope across overlapping/superset imports and cumulative balance continuity remain
+  open (tracked in `ARCHITECTURE.md` §8) and must be resolved before Phase 2 ships.
+
+**Consequences:** `DATA_MODEL.md` §3 and `EXPORT.md` §2 must state the committed-only default;
+store work in Phase 2 owns dedupe/undo semantics; edits remain keyed by `id`.
+
+---
+
+## D-022: Sign inference fails closed
+
+**Status:** accepted (spec-level)
+
+**Context:** `RECONCILIATION.md` §9 allowed an assumed default (debit) plus a warning. A wrong
+assumption can turn a deposit into spend and corrupt headline totals before anyone reviews it.
+
+**Decision:**
+- When a row's sign cannot be derived from a running balance, keep the parsed unsigned amount,
+  set `sign_inferred: false`, and mark the row `warning`.
+- Such rows are excluded from **confirmed** totals/exports; they appear only in **pending-review**
+  totals until the user confirms the sign.
+- Matching stages may not pair a sign-unknown row (direction is ambiguous); it stays
+  `unmatched`/`warning`.
+- Never default to debit silently.
+
+**Consequences:** `DATA_MODEL.md` gains `sign_inferred`; `EXPORT.md` splits confirmed vs
+pending-review totals; tests must cover both the warning and the totals split.
+
+---
+
+## D-023: File provenance — hash, not raw filename
+
+**Status:** accepted (spec-level)
+
+**Context:** Rows carried a raw `source_file` name, and `EXPORT.md` included it in `full`
+provenance. Bank export filenames frequently contain account/card digits or the account holder's
+name, contradicting `DATA_MODEL.md` §8 and the no-secrets rule.
+
+**Decision:**
+- Rows reference file provenance by `source_file_id` into the session's input entry (which already
+  stores `sha256` + adapter), not by raw path/filename.
+- A sanitized, user-editable `source_file_label` may be stored (default null; never auto-filled
+  from a name containing digit runs).
+- Raw filenames are never persisted in rows, evidence `detail`, logs, or exports. `full` export
+  includes the input hash, not the original name.
+
+**Consequences:** `DATA_MODEL.md` §1/§3 and `EXPORT.md` §4 updated; re-import detection still uses
+the file hash; no filename-based identity anywhere.
+
+---
+
+## ADR template
+
+```markdown
+## D-XXX: Title
+
+**Status:** proposed | accepted | superseded by D-YYY | rejected
+**Context:** why this came up
+**Decision:** what we chose
+**Consequences:** tradeoffs, follow-ups, related docs
+```

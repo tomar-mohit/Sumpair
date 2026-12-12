@@ -1,0 +1,178 @@
+# Testing Strategy
+
+> Status: planning. No tests exist yet; this defines how we will test. `extract.py` is a
+> prototype (D-011) and not the test target; tests will be added with the app codebase.
+
+## 1. Goals
+
+- Prove reconciliation **correctness** (not just "it runs").
+- Catch parser drift when banks change formats.
+- Guard the privacy promise (no network, no leaked data).
+- Keep every machine decision explainable and reproducible.
+
+## 2. Test pyramid
+
+```
+        +---------------------+
+        |  End-to-end / UI    |  few, critical user flows
+        +---------------------+
+        |  Integration        |  adapter -> pipeline -> export
+        +---------------------+
+        |  Unit               |  parsers, matchers, sign logic, evidence
+        +---------------------+
+        |  Golden / fixtures  |  deterministic expected outputs
+        +---------------------+
+        |  Property/invariant |  "each movement once", "no silent drops"
+        +---------------------+
+```
+
+## 3. Fixtures
+
+- **Synthetic and anonymized only.** No real statements, names, account numbers, passwords.
+- One fixture set per adapter, plus shared wrapper/bank scenarios for reconciliation.
+- Include adversarial cases: wrapped narrations, missing balances, reversals, discounts,
+  duplicate exports, masked merchant names, empty/degenerate files.
+- Fixtures are small and versioned; add one for every fixed bug.
+
+Layout (target):
+
+```
+fixtures/
+  hdfc_savings/
+    basic.pdf
+    wrapped-narration.pdf
+    expected.json
+  icici_savings/
+    ...
+  cred/
+    overlapping-a.pdf
+    overlapping-b.pdf
+    expected.json
+  phonepe/
+    ...
+  reconcile/
+    shared-utr/
+    discount-tiers/
+    reversals/
+    own-transfers/
+    duplicates/
+```
+
+## 4. Golden tests
+
+- Each fixture has an expected normalized/exported output.
+- Compare deterministically (stable ordering and IDs).
+- Golden updates require review; never auto-accept to "make it green".
+
+## 5. Property & invariant tests
+
+Generate variation and assert invariants from `RECONCILIATION.md` §11:
+
+- Each underlying movement appears at most once.
+- Every merge/drop/pair has evidence.
+- No silent drops: `rows_in == surviving + consumed + dropped`, where `surviving` includes every
+  surviving disposition (`posted`, `card_settlement`, `own_transfer`, `unmatched`, `warning`) and
+  `consumed` counts rows merged into another. (`kept` → `posted` and the aggregate rename to
+  `surviving` happened in the 2026-12-10 review — D-013.)
+- Splits add children: `rows_out = surviving + split_children`; the parent stays `posted` with
+  `split` evidence (see `RECONCILIATION.md` §11).
+- Bank amount/date unchanged by wrappers.
+- Re-running the same import is idempotent (no duplicates).
+- Deterministic output for identical inputs.
+- Sign-unknown rows are `warning` and absent from confirmed totals (D-022).
+- Committed-session union: the ledger contains only `committed` sessions, and cross-session
+  re-import does not duplicate a row with the same `id` (D-021).
+- No raw filename or `account_key` appears in rows, evidence, logs, or exports (D-017, D-023).
+
+### 5.1 Ground-truth labeling (precision/recall)
+
+`VISION.md` §8 needs a measurable threshold before Phase 0 exit:
+
+- Maintain a labeled fixture corpus of **underlying movements** (not source rows), each with the
+  expected set of source rows that represent it.
+- Score at the movement level: a movement is correct only if exactly the intended rows are
+  merged/dropped/paired and the surviving amount equals the bank-authoritative amount.
+- Report precision/recall per stage (dedupe, merge, reversal, own-transfer, settlement) so a
+  strong stage cannot mask a weak one.
+- Agree the numeric threshold and minimum corpus size **before** Phase 0 exit; publish the fixture
+  count and score in CI output.
+
+## 6. Unit tests
+
+- Sign inference: success cases; unknown sign stays `warning`, `sign_inferred: false`, excluded
+  from confirmed totals, never defaulted to debit (D-022).
+- Ref extraction/normalization; typed refs never match cross-type.
+- `account_key` derivation is stable for the same normalized identifier and differs across
+  institutions/identifiers; it is never exposed in output (D-017).
+- Each matching tier, in isolation, including negative cases.
+- Reversal pairing and lone-reversal warning.
+- Own-transfer pairing (ref, amount+date) and unpaired warning, using `account_key` without a
+  store.
+- Rule ordering / word-boundary matching.
+- Dedupe one-to-one semantics.
+- Merge guards (D-013/D-020): ref-conflict blocks `exact` when both sides have refs and none are
+  equal; load-claim compares only cross-account/source opposite-sign rows; load-narration and
+  settlement-target reserves exclude ref-less rows; all fail closed to `unmatched` + flag, never
+  to a silent drop (`RECONCILIATION.md` §5.1).
+- Settlement tiers (D-019): `ref`, `issuer+amount`, `marker+amount`, `partial`; multi-card
+  ambiguity and no-card-statement cases warn rather than guess.
+
+## 7. Integration tests
+
+- adapter -> normalize -> reconcile -> export on real-shaped fixtures.
+- Overlapping re-import across sessions.
+- Export round-trip (CSV/JSON) preserves provenance/evidence.
+- **Top-up scenario (D-013):** wallet load + same-day equal-amount wallet payment across
+  bank + wallet statements — load pairs as own transfer, payment stays spend, nothing merges
+  into the top-up row (`RECONCILIATION.md` §16).
+- **Wrapper → card:** card-funded wallet payment merges into the card row when the card
+  statement is loaded; no double-count with the later bill settlement.
+- **Reversed wrapper payment (D-020):** bank debit + reversal credit + wrapper row sharing a ref
+  — the reversed payment must not survive as spend.
+- **Ref-less reserves (D-020):** a top-up reserved by load-narration and a card-bill row reserved
+  by the settlement-target marker are not claimed by ref-less wrapper rows.
+- **Settlement (D-019):** partial/multi-cycle payment keeps all card rows `posted`; multiple
+  cards with the same total stays ambiguous + `warning`; no card statement → kept + `warning`.
+- **Cross-session ledger (D-021):** only committed sessions export; re-import updates in place;
+  undo restores the previous committed set.
+- **Partial failure:** one unreadable input is recorded with a warning and does not abort or
+  silently omit the rest of the session.
+- **EMI warning:** card EMI + bank EMI in the same period produces a session warning, rows kept.
+- **Coverage:** missing statement month produces a session `coverage_gaps` warning; contiguous
+  imports produce none (`RECONCILIATION.md` §14).
+
+## 8. Privacy & security tests
+
+- **Network guard**: run the default pipeline with outbound network disabled/asserted; test must
+  fail if any call is attempted.
+- Grep/assert no secrets or real identifiers in fixtures, logs, or committed files.
+- Assert no raw statement filename/path or `account_key` appears in rows, evidence, logs, or
+  exports (D-017, D-023).
+- Assert PDF passwords are never persisted.
+- Assert community-contribution payloads contain only allowed fields (Phase 4).
+- **Hostile-file resource limits** (matches `SECURITY.md` scope): pathological page counts,
+  deeply nested/malformed PDFs, decompression bombs, and truncated files must produce warnings
+  or a clean parse error — never unbounded memory, hangs, or a crash that loses imported data.
+
+## 9. Manual QA
+
+- Real (personal, uncommitted) statements in a local-only run before releases.
+- Verify totals against official closing balances and spot-check unmatched rows.
+- Test password-protected PDFs, very large statements, and malformed files.
+
+## 10. CI (planned)
+
+- Lint + format + unit + golden + integration on every PR.
+- Network-egress guard and secret-scan gates.
+- Golden-diff review required for fixture changes.
+- Coverage target: high on reconcile/normalize; adapters covered by fixtures.
+
+## 11. Test data policy
+
+- Never commit or upload real financial data.
+- Anonymize by hand; do not rely on automated masking of a real statement.
+- If a bug needs a real sample, reproduce it with synthetic data that has the same shape.
+
+## Related docs
+
+- [RECONCILIATION](RECONCILIATION.md) · [PARSERS](PARSERS.md) · [PRIVACY](PRIVACY.md)

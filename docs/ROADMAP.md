@@ -1,0 +1,217 @@
+# Roadmap
+
+> Status: planning. **Nothing is implemented yet.** This file describes intended phases,
+> deliverables, and exit criteria. Dates are intentionally omitted until Phase 0 starts.
+
+## Guiding rule
+
+Ship **one trustworthy flow** before adding breadth. Reconciliation correctness outranks bank
+count, charts, AI, and integrations.
+
+## Milestone overview
+
+| Phase | Theme | Core outcome |
+|---|---|---|
+| 0 | Engine extraction | Pure, testable reconciliation library with no personal data |
+| 1 | MVP app | Local drag-drop app: import -> reconcile -> review -> export |
+| 2 | Coverage | More banks/cards/formats, CSV/Excel, persistence, sessions |
+| 3 | Trust UX | Evidence, undo, split/merge, import history |
+| 4 | Community | Opt-in merchant catalogue (privacy-preserving) |
+| 5 | Insight | Budgets, recurring, habits, optional local/BYO-key AI |
+| 6 | Integrations (parked) | Partner-mediated AA/bank feeds only if privacy holds |
+
+---
+
+## Phase 0 — Engine extraction
+
+**Goal:** Rewrite the pipeline demonstrated by the personal script as a clean, general library —
+informed by the prototype, not ported from it (D-011).
+
+> The current personal script (`extract.py`, local-only, not committed) is a prototype, not the
+> app. It will not be ported as-is (see D-011).
+
+Deliverables:
+
+- **Engine language decision (D-006, accepted):** Rust single core with a stable C/FFI boundary;
+  Kotlin/Compose Android shell first, iOS via FFI later, WASM/desktop later. No formal spike
+  required; the choice is validated by intent (one core, every shell; reconciliation as moot;
+  offline-first).
+- Extract the pipeline into modules: `adapters/`, `normalize/`, `reconcile/`, `enrich/`, `export/`.
+- Define the `SourceAdapter` interface and the normalized row schema.
+- **Fixture-builder tooling (priority):** a script that emits synthetic statement PDFs/CSVs from
+  declarative row data, so fixtures for wrapped narrations, multi-page footers, and encrypted
+  samples are generated, not hand-crafted (`PARSERS.md` §5). Contributors must not hand-craft
+  PDFs per edge case.
+- Remove all personal and environment-specific data from any reference use of `extract.py`
+  (D-016): own-name regex, `.env` statement password, hardcoded default `--from` date, personal
+  `providers.csv` seed. Product code starts fresh with synthetic fixtures and user-configured
+  own-name patterns.
+- Author synthetic fixtures for every supported source (see `fixtures/README.md` layout).
+- Golden-file tests for the reconcile stages — **including the D-013 merge-guard vectors**
+  (`RECONCILIATION.md` §16): top-up false-merge, ref-conflict, load-claim, wrapper→card.
+- Document the algorithm in `RECONCILIATION.md` (done at spec level).
+- **Storage deferred (D-015):** SQLite embedded behind an abstraction, Phase 2. Phase 0 engine
+  runs in-memory only; no `store/` module.
+- **Account identity (D-017):** local salted `account_key` so pairing/coverage work without a
+  store; never exported.
+- **PDF extraction ownership (D-018):** core-owned extraction trait; benchmark the backend
+  (candidate: PDFium) for text quality, WASM size, and performance.
+- **Fail-closed sign (D-022)** and **hash-based file provenance (D-023)** in the row schema.
+
+Exit criteria:
+
+- [ ] Engine language set to Rust (D-006 accepted; shells: Android CLI-first reference, Kotlin/Compose first UI).
+- [ ] Engine runs on fixtures only; no real-data dependency.
+- [ ] Deterministic output for a given fixture set.
+- [ ] Every pipeline stage is unit-testable in isolation.
+- [ ] Merge-guard test vectors green (D-013) **and** the D-020 refinements (reversed wrapper,
+      ref-less top-up, ref-less wrapper vs card bill).
+- [ ] Settlement-tier test vectors green (D-019), including partial and multi-card.
+- [ ] Account identity works without a store (D-017); sign-unknown rows fail closed (D-022).
+- [ ] `extract.py` personal-data scrub complete (D-016) **before** the repo is made public.
+- [ ] Fixture-builder can emit at least one PDF per supported source from declarative row data.
+- [ ] PDF extraction backend benchmarked (text quality, WASM size, performance — D-018).
+- [ ] No secrets or personal identifiers anywhere in the repo.
+- [ ] No storage dependency in Phase 0 (in-memory engine only).
+
+Risks: over-fitting to the original two banks; premature abstraction; hand-crafted PDF fixtures
+scaling poorly without the fixture-builder.
+
+---
+
+## Phase 1 — MVP app
+
+**Goal:** A local-first app that a non-developer can run.
+
+Deliverables:
+
+- Local UI: **Android app (Kotlin/Compose)** as the first user-facing shell (D-006). The CLI
+  exists from Phase 0 as the reference wrapper/test harness; browser WASM and Tauri desktop are
+  later shells, not Phase 1 deliverables.
+- Drag-and-drop import with automatic source detection.
+- Reconciliation across **2–3 banks + 1 wrapper**.
+- Review table: edit merchant/category, confirm/dismiss matches, see evidence.
+- Export: normalized CSV + JSON; open-in / export-for Actual, Firefly, hledger.
+- No network calls by default (documented and testable).
+
+Exit criteria:
+
+- [ ] A new user can go from PDFs to a trustworthy ledger with no docs.
+- [ ] Ambiguous rows are surfaced with a reason, never dropped silently.
+- [ ] Default run performs zero network egress (verified in tests).
+- [ ] Reconcile output matches golden expectations on fixtures.
+
+Risks: PDF layout variance; password-protected PDFs; large-file memory.
+
+---
+
+## Phase 2 — Coverage & durability
+
+**Goal:** Make the catalogue useful and the workflow repeatable.
+
+Deliverables:
+
+- Community adapter model: fixtures + parser per bank/format, versioned.
+- CSV/Excel generic adapter with column mapping.
+- Credit-card statements (annual + monthly layouts).
+- Overlapping-export de-duplication generalized beyond CRED.
+- Manual entries and cash.
+- Local persistence (SQLite) and **import sessions**: each import is a reviewable batch.
+- **Cross-session ledger** (D-021): settle `occurrence`/superset-import semantics and cumulative
+  balance continuity; default export includes committed sessions only.
+- **Encrypted full-store backup export** (D-014): format/KDF settled before this phase ships;
+  user-initiated, local-only, restores sessions/rows/edits/rules.
+- Rules UI for provider/category mapping.
+
+Exit criteria:
+
+- [ ] >= 6 sources supported (banks + wrapper + generic CSV).
+- [ ] Re-importing an overlapping period does not duplicate rows.
+- [ ] A user can undo or amend an import session.
+- [ ] New adapter requires only a fixture + adapter, no core changes.
+
+---
+
+## Phase 3 — Trust UX
+
+**Goal:** Make reconciliation explainable and reversible.
+
+Deliverables:
+
+- Side-by-side source vs. ledger view.
+- "Why did this match?" panel (ref, exact, discount tier, name, reversal pair, transfer pair).
+- Split/merge, manual linking, and bulk review.
+- Full undo/redo per session; change log.
+
+Exit criteria:
+
+- [ ] Every auto-decision is inspectable and overridable.
+- [ ] Any session can be fully rolled back.
+- [ ] No silent drops anywhere in the pipeline.
+
+---
+
+## Phase 4 — Community merchant catalogue
+
+**Goal:** Solve the UPI-name problem without collecting personal data.
+
+Deliverables:
+
+- Opt-in contribution of **normalized payee/UPI-handle -> category** mappings only.
+- Client-side normalization; no amounts, dates, refs, IDs, or free-text narration.
+- Moderation and abuse controls; local overrides always win.
+- Offline-first local cache; contribution never blocks the app.
+
+Exit criteria:
+
+- [ ] Contributions provably contain no personal fields.
+- [ ] Users can opt out and still get full functionality locally.
+- [ ] Catalogue improves coverage on a held-out fixture set.
+
+Risks: privacy leakage, spam, moderation burden, legal review.
+
+---
+
+## Phase 5 — Insight
+
+**Goal:** Turn a clean ledger into decisions.
+
+Deliverables:
+
+- Monthly review, budgets, recurring/subscription detection.
+- "What changed" and outlier detection, computed locally.
+- Optional AI insights: on-device or bring-your-own-key; opt-in and off by default.
+
+Exit criteria:
+
+- [ ] Insights work fully offline.
+- [ ] Opt-in AI sends only explicitly approved data (documented threat model).
+- [ ] No default telemetry.
+
+---
+
+## Phase 6 — Integrations (parked)
+
+**Goal:** Explore regulated data feeds without breaking the privacy model.
+
+Notes:
+
+- Account Aggregator requires FIU status/partnership; not viable solo.
+- Direct bank/card APIs are inconsistent and often credential-based (rejected).
+- Only pursue partner-mediated, consent-based, read-only options that preserve local-first.
+
+No commitments. See DECISIONS D-003.
+
+## Explicitly out of scope for now
+
+- Cloud sync, accounts, or hosted processing of user statements.
+- SMS scraping.
+- Payments/credit.
+- ~~Mobile-native app~~ — reopened: an Android app is now the leading shell candidate (D-006).
+
+## Related docs
+
+- [ARCHITECTURE](ARCHITECTURE.md)
+- [RECONCILIATION](RECONCILIATION.md)
+- [DECISIONS](DECISIONS.md)
+- [RELEASE](RELEASE.md)

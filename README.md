@@ -1,0 +1,180 @@
+# Sumpair
+
+> Privacy-first, local-first reconciliation for bank, card, and wallet statements.
+>
+> Status: **planning / pre-alpha** — design docs plus a local prototype extractor; no app code yet.
+
+Import PDF/CSV statements from your banks, credit cards, and payment apps, reconcile the
+overlapping copies into **one truthful ledger**, and keep every byte on your own machine.
+
+---
+
+## Why this exists
+
+The same payment shows up in three places:
+
+- your bank statement (`UPI/PHONEPE/XXXX123` — no merchant name),
+- the wallet that made it (PhonePe, Google Pay, Paytm),
+- and sometimes a card or rewards app (CRED).
+
+Each source is individually incomplete and collectively overlapping. Naively importing all
+of them **double-counts** your spending, turns **self-transfers** into "income + expense",
+and leaves **reversals** in the books. Generic budgeting tools do not solve this; they assume
+one clean account feeding one clean ledger.
+
+This project exists to solve the reconciliation problem first, and to do it **without
+uploading your financial life to someone else's server**.
+
+See [`docs/VISION.md`](docs/VISION.md) for the problem statement and evidence of demand.
+
+## What it is
+
+- A **local-first** reconciler: files in, one normalized ledger out.
+- A **PDF/CSV importer** for many Indian and international statement formats.
+- An engine that understands **wrappers, reversals, own-account transfers, discounts, and
+  overlapping exports**.
+- **Offline by default**. No accounts, no cloud, no telemetry.
+- **Open source** under AGPL-3.0-only.
+
+## What it is not (yet, and maybe never)
+
+- Not a bank or a payment app. It never moves money and never asks for credentials, OTPs, or PINs.
+- Not an SMS/notification scraper.
+- Not an Account Aggregator (AA) app. AA access is regulated and requires FIU status; it is a
+  far-future, partner-dependent integration (see [`docs/ROADMAP.md`](docs/ROADMAP.md)).
+- Not a "connect your bank with your password" service.
+- Not financial advice.
+
+## Current state: prototype only
+
+A personal, local-only script (`extract.py`, not committed) was used to validate the
+reconciliation idea on real statements. It is **not** the product and not the Android app: it
+assumes personal data (own-name patterns, a statement password from `.env`, a personal
+`providers.csv`) and will not be ported as-is. The app codebase has not started. See
+[`AGENTS.md`](AGENTS.md) and [`docs/DECISIONS.md`](docs/DECISIONS.md) (D-011).
+
+**Publication note:** the repo excludes the prototype and personal artifacts — `extract.py`,
+`.env`, `providers.csv`, and `output/` are gitignored and must never be committed (D-016).
+
+## Principles
+
+1. **Local-first.** Your statements never leave your device by default.
+2. **Truth over tidiness.** Reconcile to real money movement, not to pretty categories.
+3. **Explain every match.** Every merged or dropped row must say *why*.
+4. **The bank is the source of truth** for amount and date; wrappers supply merchant context.
+5. **No surprises.** No telemetry, no background calls, no hidden uploads.
+6. **Fail loudly.** Unmatched, ambiguous, and unreconciled rows are surfaced, never silently dropped.
+7. **Copy-left.** Improvements to the engine stay open (AGPL-3.0-only).
+
+## How it works (target pipeline)
+
+```
+  PDF/CSV files
+       |
+       v
+  [ source adapters ]   detect format, parse rows, extract refs + balances
+       |
+       v
+  [ normalize ]         date, amount sign, description, payee, refs, source
+       |
+       v
+  [ reconcile ]         dedupe -> merge wrappers (guarded) -> drop reversals -> pair own
+                        transfers -> classify settlements
+       |
+       v
+  [ enrich ]            provider mapping, categories (user rules first)
+       |
+       v
+  [ review UI ]         show evidence, allow edits, confirm/dismiss
+       |
+       v
+  one ledger  ->  CSV / JSON / Actual / Firefly / hledger
+```
+
+The stage order matters. See [`docs/RECONCILIATION.md`](docs/RECONCILIATION.md).
+
+## Supported sources (planned, not final)
+
+Started from HDFC + ICICI savings, CRED, and PhonePe. Coverage is **not limited to these**;
+the long-term goal is a community-contributed adapter catalogue.
+
+| Type | Examples (aspirational) |
+|---|---|
+| Bank savings/current (PDF, CSV, XLS) | HDFC, ICICI, SBI, Axis, Kotak, IDFC, Federal, ... |
+| Credit cards (PDF) | ICICI, HDFC, Axis, SBI, Amex, ... |
+| Wallets/UPI apps | PhonePe, Google Pay, Paytm, CRED |
+| Generic | any CSV/Excel with a date + amount + narration |
+
+## Repository layout
+
+Current: docs and the target layout below. The local prototype (`extract.py`, not committed) and
+personal artifacts (`.env`, `providers.csv`, `output/`) are gitignored. The `core/` + `shells/`
+tree is the target (one engine, thin shells — see D-012) and does not exist yet.
+
+```
+.
+├── README.md
+├── AGENTS.md
+├── LICENSE                 AGPL-3.0-only
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── SECURITY.md
+├── CHANGELOG.md
+├── docs/
+│   ├── VISION.md
+│   ├── INTENT.md
+│   ├── ROADMAP.md
+│   ├── ARCHITECTURE.md
+│   ├── DATA_MODEL.md
+│   ├── RECONCILIATION.md
+│   ├── EXPORT.md
+│   ├── PARSERS.md
+│   ├── TESTING.md
+│   ├── DECISIONS.md
+│   ├── RELEASE.md
+│   ├── PRIVACY.md
+│   └── GLOSSARY.md
+├── fixtures/               synthetic, anonymized statements only (no real data)
+├── core/                     (target, not started) engine library + schemas
+└── shells/                   (target, not started) cli/ · android/ · web/
+```
+
+## Documentation index
+
+| Doc | What it covers |
+|---|---|
+| [VISION](docs/VISION.md) | Problem, users, differentiation, non-goals |
+| [ROADMAP](docs/ROADMAP.md) | Phases, deliverables, exit criteria |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Components, boundaries, data flow |
+| [DATA_MODEL](docs/DATA_MODEL.md) | Normalized schema, evidence, sessions |
+| [RECONCILIATION](docs/RECONCILIATION.md) | The core algorithm, rules, edge cases |
+| [EXPORT](docs/EXPORT.md) | Canonical export shape, target mappings, provenance |
+| [PARSERS](docs/PARSERS.md) | Adapter interface + how to add a bank |
+| [TESTING](docs/TESTING.md) | Fixtures, golden tests, CI |
+| [DECISIONS](docs/DECISIONS.md) | Architecture/decision log (ADRs) |
+| [INTENT](docs/INTENT.md) | Origin story, market intent, and why the technical choices were made |
+| [RELEASE](docs/RELEASE.md) | Versioning, artifacts, checklist |
+| [PRIVACY](docs/PRIVACY.md) | Data handling, community catalog, AI |
+| [GLOSSARY](docs/GLOSSARY.md) | Shared vocabulary |
+
+## Contributing
+
+Contributions are welcome — especially **statement format fixtures** (synthetic or fully
+anonymized) and **parser adapters**. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. Never
+submit real statements, account numbers, names, or passwords.
+
+## License
+
+Licensed under the **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)**.
+See [`LICENSE`](LICENSE) and the rationale in [`docs/DECISIONS.md`](docs/DECISIONS.md) (D-001).
+
+AGPL is chosen for **maximum protection**: anyone who distributes the software, *or runs a
+modified version as a network service*, must release their source under the same terms.
+The license does **not** grant rights to the project name or logo (see trademark note in
+[`docs/DECISIONS.md`](docs/DECISIONS.md)).
+
+## Disclaimer
+
+This software is provided "as is", without warranty of any kind. It is a bookkeeping aid, not
+financial, tax, or legal advice. Always verify reconciled output against your official
+statements before making decisions.
