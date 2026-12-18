@@ -1,0 +1,82 @@
+{
+  "template": "hdfc_savings_pdf",
+  "output": "fixtures/hdfc_savings/sample.pdf",
+  "meta": {
+    "institution": "HDFC Bank",
+    "title": "Savings Account Statement",
+    "holder": "SYNTHETIC USER",
+    "account_masked": "XXXXXXXXXX0000",
+    "ifsc": "HDFC0000000",
+    "branch": "SYNTHETIC NAGAR",
+    "period_start": "2026-06-01",
+    "period_end": "2026-06-30",
+    "currency": "INR",
+    "opening_balance": "100000.00",
+    "closing_balance": "102211.50"
+  },
+  "rows": [
+    {
+      "date": "2026-06-02",
+      "value_date": "2026-06-02",
+      "narration": "UPI-SYNTHPAY-SYNTHETIC MERCHANT-synthetic@example",
+      "ref": "SYNTHREF0001",
+      "withdrawal": "250.00",
+      "deposit": "",
+      "balance": "99750.00"
+    },
+    {
+      "date": "2026-06-03",
+      "value_date": "2026-06-03",
+      "narration": "UPI-SYNTHPAY-LONG SYNTHETIC MERCHANT DESCRIPTION THAT WRAPS ONTO A SECOND LINE-synthetic@example",
+      "ref": "SYNTHREF0002",
+      "withdrawal": "1200.00",
+      "deposit": "",
+      "balance": "98550.00"
+    },
+    {
+      "date": "2026-06-05",
+      "value_date": "2026-06-05",
+      "narration": "NEFT CR-SYNTHBANK-SYNTHETIC PAYROLL-JUN 2026",
+      "ref": "SYNTHREF0003",
+      "withdrawal": "",
+      "deposit": "5000.00",
+      "balance": "103550.00"
+    },
+    {
+      "date": "2026-06-09",
+      "value_date": "2026-06-09",
+      "narration": "POS 400000XXXX0000 SYNTHETIC STORE",
+      "ref": "SYNTHREF0004",
+      "withdrawal": "499.00",
+      "deposit": "",
+      "balance": "103051.00"
+    },
+    {
+      "date": "2026-06-12",
+      "value_date": "2026-06-12",
+      "narration": "UPI-SYNTHPAY-REVERSAL-synthetic@example",
+      "ref": "SYNTHREF0005",
+      "withdrawal": "",
+      "deposit": "250.00",
+      "balance": "103301.00"
+    },
+    {
+      "date": "2026-06-20",
+      "value_date": "2026-06-20",
+      "narration": "UPI-SYNTHWALLET-TOPUP-SYNTHETIC WALLET",
+      "ref": "SYNTHREF0006",
+      "withdrawal": "1000.00",
+      "deposit": "",
+      "balance": "102301.00"
+    },
+    {
+      "date": "2026-06-28",
+      "value_date": "2026-06-28",
+      "narration": "ACH D- SYNTHINSURE-PREMIUM",
+      "ref": "SYNTHREF0007",
+      "withdrawal": "89.50",
+      "deposit": "",
+      "balance": "102211.50"
+    }
+  ]
+}

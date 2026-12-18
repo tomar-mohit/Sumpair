@@ -2,7 +2,7 @@
 
 > Privacy-first, local-first reconciliation for bank, card, and wallet statements.
 >
-> Status: **planning / pre-alpha** — design docs plus a local prototype extractor; no app code yet.
+> Status: **pre-alpha, Phase 0** — design docs finalized; Rust engine scaffold and synthetic fixture-builder started.
 
 Import PDF/CSV statements from your banks, credit cards, and payment apps, reconcile the
 overlapping copies into **one truthful ledger**, and keep every byte on your own machine.
@@ -45,16 +45,22 @@ See [`docs/VISION.md`](docs/VISION.md) for the problem statement and evidence of
 - Not a "connect your bank with your password" service.
 - Not financial advice.
 
-## Current state: prototype only
+## Current state: pre-alpha (Phase 0)
 
-A personal, local-only script (`extract.py`, not committed) was used to validate the
-reconciliation idea on real statements. It is **not** the product and not the Android app: it
-assumes personal data (own-name patterns, a statement password from `.env`, a personal
-`providers.csv`) and will not be ported as-is. The app codebase has not started. See
-[`AGENTS.md`](AGENTS.md) and [`docs/DECISIONS.md`](docs/DECISIONS.md) (D-011).
+The design docs in [`docs/`](docs/) are finalized. Phase 0 has started:
+
+- `core/` (`sumpair-core`): in-memory Rust engine; currently the normalized row and evidence
+  wire model ([`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) §1–§2).
+- `shells/cli/` (`sumpair`): reference CLI harness; a version stub for now.
+- `tools/fixture_builder/`: deterministic synthetic PDF/CSV fixture generator driven by JSON
+  specs in `fixtures/specs/` ([`tools/fixture_builder/README.md`](tools/fixture_builder/README.md)).
+
+The Android app and the reconciliation stages have not started. A personal, local-only script
+(`extract.py`, not committed) was used to validate the idea on real statements; it is **not**
+the product and will not be ported as-is (D-011).
 
 **Publication note:** the repo excludes the prototype and personal artifacts — `extract.py`,
-`.env`, `providers.csv`, and `output/` are gitignored and must never be committed (D-016).
+`.env`, `providers.csv`, and `output/` are gitignored and must never be committed (D-011, D-016).
 
 ## Principles
 
@@ -107,12 +113,9 @@ the long-term goal is a community-contributed adapter catalogue.
 
 ## Repository layout
 
-Current: docs and the target layout below. The local prototype (`extract.py`, not committed) and
-personal artifacts (`.env`, `providers.csv`, `output/`) are gitignored. The `core/` + `shells/`
-tree is the target (one engine, thin shells — see D-012) and does not exist yet.
-
 ```
 .
+├── Cargo.toml              Rust workspace (one engine, thin shells — D-012)
 ├── README.md
 ├── AGENTS.md
 ├── LICENSE                 AGPL-3.0-only
@@ -120,24 +123,32 @@ tree is the target (one engine, thin shells — see D-012) and does not exist ye
 ├── CODE_OF_CONDUCT.md
 ├── SECURITY.md
 ├── CHANGELOG.md
-├── docs/
-│   ├── VISION.md
-│   ├── INTENT.md
-│   ├── ROADMAP.md
-│   ├── ARCHITECTURE.md
-│   ├── DATA_MODEL.md
-│   ├── RECONCILIATION.md
-│   ├── EXPORT.md
-│   ├── PARSERS.md
-│   ├── TESTING.md
-│   ├── DECISIONS.md
-│   ├── RELEASE.md
-│   ├── PRIVACY.md
-│   └── GLOSSARY.md
-├── fixtures/               synthetic, anonymized statements only (no real data)
-├── core/                     (target, not started) engine library + schemas
-└── shells/                   (target, not started) cli/ · android/ · web/
+├── .github/workflows/      CI: Rust fmt/clippy/test + fixture check
+├── core/                   engine library + schemas (sumpair-core)
+├── shells/
+│   └── cli/                reference CLI harness (sumpair)
+├── fixtures/               synthetic statements + specs only (no real data)
+├── tools/
+│   └── fixture_builder/    deterministic PDF/CSV fixture generator
+└── docs/
+    ├── VISION.md
+    ├── INTENT.md
+    ├── ROADMAP.md
+    ├── ARCHITECTURE.md
+    ├── DATA_MODEL.md
+    ├── RECONCILIATION.md
+    ├── EXPORT.md
+    ├── PARSERS.md
+    ├── TESTING.md
+    ├── DECISIONS.md
+    ├── RELEASE.md
+    ├── PRIVACY.md
+    └── GLOSSARY.md
 ```
+
+`shells/android/`, `shells/ios/`, and `shells/web/` will arrive later over the same core. The
+local prototype (`extract.py`, not committed) and personal artifacts (`.env`, `providers.csv`,
+`output/`) are gitignored.
 
 ## Documentation index
 

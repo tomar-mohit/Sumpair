@@ -10,7 +10,10 @@ Guidance for coding agents working in this repo.
 
 ## Current state (do not be confused)
 
-- **No app code exists.** There is no `core/`, no `shells/`, no Android project, no engine package.
+- **Phase 0 scaffold only.** A Rust workspace exists: `core/` (`sumpair-core`, currently the
+  normalized row/evidence wire model) and `shells/cli/` (`sumpair`, a version stub), plus the
+  Python `tools/fixture_builder/`. Adapters, reconcile stages, storage, and the Android project
+  do not exist yet.
 - `extract.py` is a **local prototype only**: a personal Python script used to validate the
   reconciliation pipeline on real statements. It is **not** the app and must **not** be ported
   as-is. It assumes personal data (own-name patterns, statement password from `.env`, personal
@@ -39,6 +42,8 @@ Guidance for coding agents working in this repo.
   settlement tiers, merge-guard refinements, cross-session ledger, fail-closed sign, file
   provenance) is likewise intentional. Read those ADRs before touching accounts, PDF handling,
   sign inference, or provenance.
-- **Publication gate (D-016):** `extract.py` currently contains personal tokens (names, address
-  fragments, account fragments). Do not publish, package, or share the repo/file until it is
-  scrubbed. `.env`, `providers.csv`, and `output/` remain local-only.
+- **Publication gate (D-016):** `extract.py` still contains personal tokens (names, address
+  fragments, account fragments) and is gitignored. Never force-add it, never package it, and
+  never copy its personal assumptions (own-name regex, `.env`/password dependency, hardcoded
+  `--from` date, personal `providers.csv` seed) into product code. `.env`, `providers.csv`, and
+  `output/` remain local-only.

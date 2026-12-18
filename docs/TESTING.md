@@ -160,12 +160,14 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
 - Verify totals against official closing balances and spot-check unmatched rows.
 - Test password-protected PDFs, very large statements, and malformed files.
 
-## 10. CI (planned)
+## 10. CI
 
-- Lint + format + unit + golden + integration on every PR.
-- Network-egress guard and secret-scan gates.
+- Implemented (`.github/workflows/ci.yml`): `cargo fmt --all -- --check`,
+  `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and
+  `tools/fixture_builder/build_fixtures.py --check`.
 - Golden-diff review required for fixture changes.
-- Coverage target: high on reconcile/normalize; adapters covered by fixtures.
+- Planned: lint + golden + integration once stages land; network-egress guard and secret-scan
+  gates; coverage target high on reconcile/normalize, adapters covered by fixtures.
 
 ## 11. Test data policy
 

@@ -1,0 +1,18 @@
+[package]
+name = "sumpair-cli"
+description = "Sumpair command-line harness (reference shell for the core engine)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "sumpair"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+sumpair-core = { path = "../../core" }

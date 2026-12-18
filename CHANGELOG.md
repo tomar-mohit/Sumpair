@@ -41,11 +41,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - D-023 file provenance by hash/sanitized label, never raw filename.
   - Name screening for D-009 (domains/GitHub/npm); ground-truth labeling plan in `TESTING.md`; session
     partial-failure rules; fixture-PII `.gitignore` caveat.
+- Phase 0 kickoff:
+  - Deterministic fixture-builder (`tools/fixture_builder/build_fixtures.py`, pinned
+    `reportlab==5.1.3`) generating synthetic PDF/CSV statements from declarative JSON specs in
+    `fixtures/specs/` (`hdfc_savings`, `icici_savings`, `generic_csv`), with `--check` mode for CI.
+  - Rust workspace: `core/` (`sumpair-core`) with the normalized row/evidence wire model
+    (`DATA_MODEL.md` §1–§2) and `shells/cli/` (`sumpair`) version stub.
+  - GitHub Actions CI: Rust fmt/clippy/test and fixture `--check`.
 
 ### Changed
 
 - Project named **Sumpair** (D-009); `expense` was the working title. Formal trademark clearance
   and domain purchase are still pending.
+- `extract.py` stays local-only (gitignored) in the public repo; it is not scrubbed and not
+  ported (D-011, D-016).
+- README, ROADMAP, TESTING, PARSERS, ARCHITECTURE, CONTRIBUTING, AGENTS, and `fixtures/README.md`
+  updated for the Phase 0 workspace and fixture-builder.
 
 - Shell direction: Android app accepted as first user-facing shell (D-006); Rust single core
   accepted (D-006); iOS via FFI later.

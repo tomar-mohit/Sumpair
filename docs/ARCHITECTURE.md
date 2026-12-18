@@ -143,7 +143,8 @@ only. See `RECONCILIATION.md`.
 
 Structure (see D-012): **one core engine, thin shells over it** — CLI first (reference wrapper
 + test harness), Android as the first user-facing shell, iOS later via FFI, WASM/desktop later.
-Engine language: **Rust single core** (D-006 accepted). Proposed layout:
+Engine language: **Rust single core** (D-006 accepted). Layout (workspace scaffold started in
+Phase 0 with `core/` and `shells/cli/`):
 
 ```
 core/                 engine library + schemas + fixtures contract

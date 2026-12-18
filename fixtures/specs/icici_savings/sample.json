@@ -1,0 +1,55 @@
+{
+  "template": "icici_savings_pdf",
+  "output": "fixtures/icici_savings/sample.pdf",
+  "meta": {
+    "institution": "ICICI Bank",
+    "title": "Savings Account Statement",
+    "holder": "SYNTHETIC USER",
+    "account_masked": "XXXXXXXXXX0000",
+    "ifsc": "ICIC0000000",
+    "branch": "SYNTHETIC PARK",
+    "period_start": "2026-06-01",
+    "period_end": "2026-06-30",
+    "currency": "INR",
+    "opening_balance": "50000.00",
+    "closing_balance": "53999.50"
+  },
+  "rows": [
+    {
+      "date": "2026-06-04",
+      "value_date": "2026-06-04",
+      "cheque": "-",
+      "remarks": "UPI/SYNTHPAY/synthetic@example/PAY",
+      "withdrawal": "750.00",
+      "deposit": "",
+      "balance": "49250.00"
+    },
+    {
+      "date": "2026-06-06",
+      "value_date": "2026-06-06",
+      "cheque": "-",
+      "remarks": "NEFT/SYNTHBANK/SYNTHETIC SALARY/JUN",
+      "withdrawal": "",
+      "deposit": "8000.00",
+      "balance": "57250.00"
+    },
+    {
+      "date": "2026-06-10",
+      "value_date": "2026-06-09",
+      "cheque": "-",
+      "remarks": "POS/SYNTHETIC STORE/XXXX0000",
+      "withdrawal": "1250.50",
+      "deposit": "",
+      "balance": "55999.50"
+    },
+    {
+      "date": "2026-06-15",
+      "value_date": "2026-06-15",
+      "cheque": "-",
+      "remarks": "IMPS/SYNTHBANK/SYNTHETIC TRANSFER/SYNTHREF0014",
+      "withdrawal": "2000.00",
+      "deposit": "",
+      "balance": "53999.50"
+    }
+  ]
+}

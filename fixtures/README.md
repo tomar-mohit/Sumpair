@@ -19,8 +19,10 @@ Synthetic and anonymized sample statements used for tests and parser development
 
 ```
 fixtures/
+  specs/
+    <source>/<case>.json    declarative builder input (tools/fixture_builder)
   <source>/                 e.g. hdfc_savings, icici_savings, cred, phonepe, generic_csv
-    <case>.pdf | <case>.csv
+    <case>.pdf | <case>.csv generated from the matching spec
     expected.json           normalized rows (golden)
   reconcile/
     shared-utr/             inputs/..., expected.json
@@ -33,8 +35,10 @@ fixtures/
 
 ## Adding a fixture
 
-1. Build a small synthetic statement for the format (preferably via the fixture-builder
-   script, not hand-crafted PDFs — see `docs/PARSERS.md` §5 and `docs/ROADMAP.md` Phase 0).
+1. Add or extend a spec under `fixtures/specs/<source>/` and run
+   `python tools/fixture_builder/build_fixtures.py` (see
+   [`../tools/fixture_builder/README.md`](../tools/fixture_builder/README.md)); never hand-craft
+   PDFs. If no template fits the format yet, add one there first.
 2. Add the expected normalized output (`expected.json`).
 3. Add a test referencing it (when code exists).
 4. Keep it minimal but representative; add a case for each bug fixed.

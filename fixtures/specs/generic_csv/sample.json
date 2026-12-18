@@ -1,0 +1,32 @@
+{
+  "template": "generic_csv",
+  "output": "fixtures/generic_csv/sample.csv",
+  "meta": {
+    "currency": "INR",
+    "opening_balance": "10000.00",
+    "closing_balance": "14199.75"
+  },
+  "rows": [
+    {
+      "date": "2026-06-02",
+      "description": "SYNTHETIC SHOP, MARKET ROAD",
+      "ref": "REF0001",
+      "amount": "-150.00",
+      "balance": "9850.00"
+    },
+    {
+      "date": "2026-06-07",
+      "description": "SYNTHETIC SALARY",
+      "ref": "REF0002",
+      "amount": "5000.00",
+      "balance": "14850.00"
+    },
+    {
+      "date": "2026-06-11",
+      "description": "SYNTHETIC UTILITY BILL",
+      "ref": "REF0003",
+      "amount": "-650.25",
+      "balance": "14199.75"
+    }
+  ]
+}

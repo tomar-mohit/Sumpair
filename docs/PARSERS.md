@@ -102,9 +102,9 @@ Fixture rules:
 - Keep fixtures small but representative; add a case for every bug fixed.
 - **Budget fixture-generation tooling** (2026-12-10 review): hand-authoring synthetic PDFs
   that exercise wrapped narrations, multi-page footers, and encrypted samples is real work.
-  Phase 0 includes a small fixture-builder (script that emits synthetic statement PDFs/CSVs
-  from declarative row data) so contributors are not hand-crafting PDFs per case. See
-  `ROADMAP.md` Phase 0.
+  Use `tools/fixture_builder/` (specs in `fixtures/specs/`), which emits deterministic
+  synthetic statement PDFs/CSVs from declarative row data so contributors are not
+  hand-crafting PDFs per case. See its README and `ROADMAP.md` Phase 0.
 
 ## 6. Adding a bank (contributor flow)
 

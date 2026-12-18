@@ -60,7 +60,7 @@ Deliverables:
 
 Exit criteria:
 
-- [ ] Engine language set to Rust (D-006 accepted; shells: Android CLI-first reference, Kotlin/Compose first UI).
+- [x] Engine language set to Rust (D-006 accepted; shells: Android CLI-first reference, Kotlin/Compose first UI).
 - [ ] Engine runs on fixtures only; no real-data dependency.
 - [ ] Deterministic output for a given fixture set.
 - [ ] Every pipeline stage is unit-testable in isolation.
@@ -68,7 +68,8 @@ Exit criteria:
       ref-less top-up, ref-less wrapper vs card bill).
 - [ ] Settlement-tier test vectors green (D-019), including partial and multi-card.
 - [ ] Account identity works without a store (D-017); sign-unknown rows fail closed (D-022).
-- [ ] `extract.py` personal-data scrub complete (D-016) **before** the repo is made public.
+- [ ] `extract.py` personal assumptions scrubbed from any product reference (D-016); the file
+      itself stays local-only/gitignored and is never published or packaged.
 - [ ] Fixture-builder can emit at least one PDF per supported source from declarative row data.
 - [ ] PDF extraction backend benchmarked (text quality, WASM size, performance — D-018).
 - [ ] No secrets or personal identifiers anywhere in the repo.
