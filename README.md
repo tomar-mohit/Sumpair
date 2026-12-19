@@ -2,7 +2,8 @@
 
 > Privacy-first, local-first reconciliation for bank, card, and wallet statements.
 >
-> Status: **pre-alpha, Phase 0** — design docs finalized; Rust engine scaffold and synthetic fixture-builder started.
+> Status: **pre-alpha, Phase 0** — design docs finalized; Rust engine scaffold, synthetic
+> fixture-builder, statement adapters, and reconciliation baseline started.
 
 Import PDF/CSV statements from your banks, credit cards, and payment apps, reconcile the
 overlapping copies into **one truthful ledger**, and keep every byte on your own machine.
@@ -54,13 +55,17 @@ The design docs in [`docs/`](docs/) are finalized. Phase 0 has started:
   fail-closed sign inference and integrity checks (D-022), content-based row IDs, the
   `SourceAdapter` contract, `generic_csv`, and HDFC/ICICI savings PDF adapters behind
   core-owned PDF text extraction (D-018).
+- `core/src/reconcile.rs`: in-memory reconciliation baseline — one-to-one dedupe, guarded
+  wrapper merge (D-013/D-020), full-reference reversals, own-transfer pairing, card-bill
+  settlement tiers from caller-supplied card summaries (D-019), fail-closed warnings, evidence,
+  and stable ordering. Enrichment, date-window filtering, persistence, and export are not built.
 - `shells/cli/` (`sumpair`): reference CLI harness; a version stub for now.
 - `tools/fixture_builder/`: deterministic synthetic PDF/CSV fixture generator driven by JSON
   specs in `fixtures/specs/` ([`tools/fixture_builder/README.md`](tools/fixture_builder/README.md)).
 
-The Android app and the reconciliation stages have not started. A personal, local-only script
-(`extract.py`, not committed) was used to validate the idea on real statements; it is **not**
-the product and will not be ported as-is (D-011).
+The Android app, persistence, enrichment, export, and coverage checks have not started. A
+personal, local-only script (`extract.py`, not committed) was used to validate the idea on real
+statements; it is **not** the product and will not be ported as-is (D-011).
 
 **Publication note:** the repo excludes the prototype and personal artifacts — `extract.py`,
 `.env`, `providers.csv`, and `output/` are gitignored and must never be committed (D-011, D-016).

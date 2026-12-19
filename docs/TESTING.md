@@ -1,9 +1,10 @@
 # Testing Strategy
 
-> Status: Phase 0. Core unit tests and fixture integration tests exist (account identity, sign
-> inference, integrity checks, row IDs, generic CSV, and HDFC/ICICI PDF extraction/parsing);
-> this doc defines how the full suite will grow. `extract.py` is a prototype (D-011) and not the
-> test target.
+> Status: Phase 0. Core unit tests, fixture integration tests, and reconciliation vector tests
+> exist (account identity, sign inference, integrity checks, row IDs, generic CSV, HDFC/ICICI
+> PDF extraction/parsing, dedupe, merge guards, reversals, own transfers, settlements); this doc
+> defines how the full suite will grow. `extract.py` is a prototype (D-011) and not the test
+> target.
 
 ## 1. Goals
 

@@ -1,9 +1,10 @@
 # Architecture
 
-> Status: planning. Target design, not implementation.
+> Status: planning. Target design; Phase 0 in-memory modules exist under `core/` (rows/adapters,
+> PDF extraction, normalization, and a reconciliation baseline).
 >
-> Current reality: no app code exists. The reference prototype (`extract.py`) is local-only and
-> not committed (see D-011).
+> Current reality: no app shell code exists yet. The reference prototype (`extract.py`) is
+> local-only and not committed (see D-011).
 
 ## 1. Architectural principles
 
@@ -93,6 +94,8 @@
 - **Coverage checks** (`RECONCILIATION.md` §14) run at session level after import, before
   review: they annotate the session with missing statement periods and never mutate rows.
 - Each stage emits **evidence** and **warnings**; no silent drops.
+- Phase 0 baseline is in `core/src/reconcile.rs`; date-window filtering stays to be added to
+  stage 6, and session-level coverage/enrichment modules have not landed yet.
 - Detailed spec: [`RECONCILIATION.md`](RECONCILIATION.md).
 
 ### 3.4 Enrich (`enrich/`)

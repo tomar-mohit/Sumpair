@@ -11,6 +11,7 @@ pub mod identity;
 pub mod model;
 pub mod money;
 pub mod normalize;
+pub mod reconcile;
 
 /// Engine version, recorded in evidence records.
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");

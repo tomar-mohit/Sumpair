@@ -1,7 +1,7 @@
 # Roadmap
 
-> Status: planning. **Nothing is implemented yet.** This file describes intended phases,
-> deliverables, and exit criteria. Dates are intentionally omitted until Phase 0 starts.
+> Status: Phase 0 in progress. Checkboxes reflect current implementation state; later phases
+> remain plans. Dates are intentionally omitted until Phase 0 starts.
 
 ## Guiding rule
 
@@ -64,9 +64,10 @@ Exit criteria:
 - [ ] Engine runs on fixtures only; no real-data dependency.
 - [ ] Deterministic output for a given fixture set.
 - [ ] Every pipeline stage is unit-testable in isolation.
-- [ ] Merge-guard test vectors green (D-013) **and** the D-020 refinements (reversed wrapper,
+- [x] Merge-guard test vectors green (D-013) **and** the D-020 refinements (reversed wrapper,
       ref-less top-up, ref-less wrapper vs card bill).
-- [ ] Settlement-tier test vectors green (D-019), including partial and multi-card.
+- [x] Settlement-tier test vectors green (D-019), including partial and multi-card ambiguity
+      (unit vectors; card statement summaries are caller-supplied until a card adapter exists).
 - [x] Account identity works without a store (D-017); sign-unknown rows fail closed (D-022).
 - [ ] `extract.py` personal assumptions scrubbed from any product reference (D-016); the file
       itself stays local-only/gitignored and is never published or packaged.

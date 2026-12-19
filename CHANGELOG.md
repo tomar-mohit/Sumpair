@@ -59,6 +59,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `GenericCsvAdapter` parsing the committed `fixtures/generic_csv/sample.csv`; fixture
     integration test covers amounts, balances, refs, deterministic IDs, and integrity checks.
   - `money`: exact integer minor-unit decimal parsing/formatting (no floats).
+- Reconciliation baseline (Phase 0, `core/src/reconcile.rs`):
+  - `reconcile(ReconcileInput, ReconcileConfig) -> ReconcileOutput` with explicit row accounting
+    (`surviving + consumed + dropped`) and evidence on every automatic decision.
+  - One-to-one dedupe (content id, provider txn id, overlap date+amount, manual/provider),
+    guarded `merge_wrappers` (D-013/D-020 ref-conflict, load-claim scope, load-narration and
+    settlement-target reserves, bank-before-card, wrapper→card, discount tiers), full-ref
+    reversal pairing with lone/partial warnings, own-transfer ref and amount+date pairing on
+    distinct opaque accounts, and ranked card-bill settlement tiers (ref, issuer+amount,
+    marker+amount, partial) from caller-supplied card statement summaries.
+  - `reconcile_vectors` integration suite covers merge guards, D-020 reserves/reversed wrapper,
+    wrapper→card, discount tiers, all settlement tiers, ambiguity/no-card warnings, reversals,
+    own transfers, cross-currency/sign-unknown fail-closed cases, evidence versions, and row
+    accounting.
 - PDF extraction & statement adapters (Phase 0):
   - `extract`: core-owned `PdfTextExtractor` trait and pure-Rust `pdf-extract` backend with
     transient-password handling, password-required/invalid-password errors, and unsupported
