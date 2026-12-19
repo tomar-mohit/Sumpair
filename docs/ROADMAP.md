@@ -70,7 +70,7 @@ Exit criteria:
 - [x] Account identity works without a store (D-017); sign-unknown rows fail closed (D-022).
 - [ ] `extract.py` personal assumptions scrubbed from any product reference (D-016); the file
       itself stays local-only/gitignored and is never published or packaged.
-- [ ] Fixture-builder can emit at least one PDF per supported source from declarative row data.
+- [x] Fixture-builder can emit at least one PDF per supported source from declarative row data.
 - [ ] PDF extraction backend benchmarked (text quality, WASM size, performance — D-018).
 - [ ] No secrets or personal identifiers anywhere in the repo.
 - [ ] No storage dependency in Phase 0 (in-memory engine only).

@@ -12,9 +12,9 @@ Guidance for coding agents working in this repo.
 
 - **Phase 0 only.** A Rust workspace exists: `core/` (`sumpair-core`: row/evidence wire model,
   salted account identity, sign inference/integrity checks, row IDs, adapter contract,
-  `generic_csv` adapter) and `shells/cli/` (`sumpair`, a version stub), plus the Python
-  `tools/fixture_builder/`. PDF adapters, reconcile stages, storage, and the Android project do
-  not exist yet.
+  `generic_csv` adapter, core-owned PDF extraction, and `hdfc_savings_pdf`/`icici_savings_pdf`
+  adapters) and `shells/cli/` (`sumpair`, a version stub), plus the Python
+  `tools/fixture_builder/`. Reconcile stages, storage, and the Android project do not exist yet.
 - `extract.py` is a **local prototype only**: a personal Python script used to validate the
   reconciliation pipeline on real statements. It is **not** the app and must **not** be ported
   as-is. It assumes personal data (own-name patterns, statement password from `.env`, personal

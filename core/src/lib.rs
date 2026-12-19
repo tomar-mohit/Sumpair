@@ -6,6 +6,7 @@
 pub mod account;
 pub mod adapter;
 pub mod adapters;
+pub mod extract;
 pub mod identity;
 pub mod model;
 pub mod money;

@@ -59,11 +59,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `GenericCsvAdapter` parsing the committed `fixtures/generic_csv/sample.csv`; fixture
     integration test covers amounts, balances, refs, deterministic IDs, and integrity checks.
   - `money`: exact integer minor-unit decimal parsing/formatting (no floats).
+- PDF extraction & statement adapters (Phase 0):
+  - `extract`: core-owned `PdfTextExtractor` trait and pure-Rust `pdf-extract` backend with
+    transient-password handling, password-required/invalid-password errors, and unsupported
+    scanned/empty PDF detection (D-018; PDFium/WASM benchmark still open).
+  - `hdfc_savings_pdf` and `icici_savings_pdf` adapters: header/detection, opening/closing
+    balance and period metadata, masked-identifier `account_key` derivation, wrapped-narration
+    reconstruction, typed bank refs + 12-digit UTR extraction, fail-closed sign inference from
+    the running balance chain, and integrity warnings.
+  - Fixture integration tests extract and parse the committed HDFC/ICICI PDFs, asserting rows,
+    signs, metadata, refs, deterministic IDs, and clean integrity reports.
 
 ### Changed
 
 - Project named **Sumpair** (D-009); `expense` was the working title. Formal trademark clearance
   and domain purchase are still pending.
+- `Cargo.toml`/`core/Cargo.toml`: added `csv`, `getrandom`, `sha2`, `serde_json`, and
+  `pdf-extract` dependencies for the Phase 0 normalization/adapter/extraction layers.
 - `extract.py` stays local-only (gitignored) in the public repo; it is not scrubbed and not
   ported (D-011, D-016).
 - `Row.account_key` is nullable when a source has no account/card identifier (D-017 fallback:

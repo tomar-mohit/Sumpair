@@ -1,6 +1,7 @@
 # Parsers (Source Adapters)
 
-> Status: planning. Defines the adapter contract and the process for adding a bank/format.
+> Status: Phase 0. Contract defined; `generic_csv`, `hdfc_savings_pdf`, and `icici_savings_pdf`
+> are implemented in the Rust core (PDF text extraction behind a core-owned trait, D-018).
 
 ## 1. What an adapter is
 
@@ -55,8 +56,9 @@ Requirements:
 - Return normalized rows; never leak adapter-specific types into the core. Sign is derived by the
   core (`RECONCILIATION.md` §9); a row whose sign cannot be derived keeps its unsigned amount,
   sets `sign_inferred: false`, and is flagged — never defaulted (D-022).
-- Emit the opaque `account_key` (D-017) and reference the session input via `source_file_id`;
-  adapters never carry raw filenames or account numbers into rows (D-023).
+- Emit the opaque `account_key` (D-017) or `null` plus the `pairing_disabled` warning when a
+  source has no identifier; reference the session input via `source_file_id`; adapters never
+  carry raw filenames or account numbers into rows (D-023).
 - Extract refs (UTR/12-digit, bank-specific variants) into `refs`.
 - Provide `balance_after_minor` when the format has it (enables sign inference + integrity checks).
 - PDF text extraction is core-owned (D-018): adapters parse text, not raw PDFs, so every shell
@@ -141,8 +143,8 @@ Maintained here as adapters land:
 
 | Institution | Savings PDF | Savings CSV | Credit card | Status |
 |---|---|---|---|---|
-| HDFC | planned | planned | planned | — |
-| ICICI | planned | planned | planned | — |
+| HDFC | `hdfc_savings_pdf` | planned | planned | implemented (Rust core) |
+| ICICI | `icici_savings_pdf` | planned | planned | implemented (Rust core) |
 | SBI | planned | planned | planned | — |
 | Axis | planned | planned | planned | — |
 | Kotak | planned | planned | planned | — |

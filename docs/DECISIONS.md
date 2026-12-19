@@ -444,6 +444,10 @@ build (licensing, packaging, and WASM support must be verified); Phase 0 needs t
 performance benchmarks on synthetic fixtures; if PDFium cannot meet the WASM/size target, revisit
 the backend behind the same trait (not the architecture).
 
+**Implementation note (Phase 0):** the fixture text-quality path currently uses the pure-Rust
+`pdf-extract`/`lopdf` backend behind `PdfTextExtractor` (encrypted PDFs use a transient password);
+the PDFium/WASM-size/performance benchmark remains open, and the backend choice is not final.
+
 ---
 
 ## D-019: Card-bill settlement matching tiers

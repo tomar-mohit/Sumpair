@@ -52,7 +52,8 @@ The design docs in [`docs/`](docs/) are finalized. Phase 0 has started:
 - `core/` (`sumpair-core`): in-memory Rust engine — normalized row/evidence wire model
   ([`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) §1–§2), salted `account_key` identity (D-017),
   fail-closed sign inference and integrity checks (D-022), content-based row IDs, the
-  `SourceAdapter` contract, and the `generic_csv` adapter.
+  `SourceAdapter` contract, `generic_csv`, and HDFC/ICICI savings PDF adapters behind
+  core-owned PDF text extraction (D-018).
 - `shells/cli/` (`sumpair`): reference CLI harness; a version stub for now.
 - `tools/fixture_builder/`: deterministic synthetic PDF/CSV fixture generator driven by JSON
   specs in `fixtures/specs/` ([`tools/fixture_builder/README.md`](tools/fixture_builder/README.md)).
