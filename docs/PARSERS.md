@@ -137,7 +137,7 @@ Coverage is community-driven. See [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ## 9. Coverage matrix
 
-Maintained here as adapters land (all pending):
+Maintained here as adapters land:
 
 | Institution | Savings PDF | Savings CSV | Credit card | Status |
 |---|---|---|---|---|
@@ -148,7 +148,7 @@ Maintained here as adapters land (all pending):
 | Kotak | planned | planned | planned | — |
 | PhonePe | — | — | — | planned (wrapper) |
 | CRED | — | — | — | planned (wrapper) |
-| Generic CSV | — | planned | — | planned |
+| Generic CSV | — | `generic_csv` | — | implemented (Rust core) |
 
 ## Related docs
 

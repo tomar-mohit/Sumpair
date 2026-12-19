@@ -67,7 +67,7 @@ Exit criteria:
 - [ ] Merge-guard test vectors green (D-013) **and** the D-020 refinements (reversed wrapper,
       ref-less top-up, ref-less wrapper vs card bill).
 - [ ] Settlement-tier test vectors green (D-019), including partial and multi-card.
-- [ ] Account identity works without a store (D-017); sign-unknown rows fail closed (D-022).
+- [x] Account identity works without a store (D-017); sign-unknown rows fail closed (D-022).
 - [ ] `extract.py` personal assumptions scrubbed from any product reference (D-016); the file
       itself stays local-only/gitignored and is never published or packaged.
 - [ ] Fixture-builder can emit at least one PDF per supported source from declarative row data.

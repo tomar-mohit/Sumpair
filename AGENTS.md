@@ -10,10 +10,11 @@ Guidance for coding agents working in this repo.
 
 ## Current state (do not be confused)
 
-- **Phase 0 scaffold only.** A Rust workspace exists: `core/` (`sumpair-core`, currently the
-  normalized row/evidence wire model) and `shells/cli/` (`sumpair`, a version stub), plus the
-  Python `tools/fixture_builder/`. Adapters, reconcile stages, storage, and the Android project
-  do not exist yet.
+- **Phase 0 only.** A Rust workspace exists: `core/` (`sumpair-core`: row/evidence wire model,
+  salted account identity, sign inference/integrity checks, row IDs, adapter contract,
+  `generic_csv` adapter) and `shells/cli/` (`sumpair`, a version stub), plus the Python
+  `tools/fixture_builder/`. PDF adapters, reconcile stages, storage, and the Android project do
+  not exist yet.
 - `extract.py` is a **local prototype only**: a personal Python script used to validate the
   reconciliation pipeline on real statements. It is **not** the app and must **not** be ported
   as-is. It assumes personal data (own-name patterns, statement password from `.env`, personal

@@ -1,7 +1,8 @@
 # Testing Strategy
 
-> Status: planning. No tests exist yet; this defines how we will test. `extract.py` is a
-> prototype (D-011) and not the test target; tests will be added with the app codebase.
+> Status: Phase 0. Core unit tests and the first fixture integration test exist (account
+> identity, sign inference, integrity checks, row IDs, generic CSV adapter); this doc defines
+> how the full suite will grow. `extract.py` is a prototype (D-011) and not the test target.
 
 ## 1. Goals
 

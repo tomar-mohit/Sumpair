@@ -41,6 +41,18 @@ pub enum SourceKind {
     Generic,
 }
 
+impl SourceKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Bank => "bank",
+            Self::Wrapper => "wrapper",
+            Self::Card => "card",
+            Self::Manual => "manual",
+            Self::Generic => "generic",
+        }
+    }
+}
+
 /// Reference namespaces. Types are never interchangeable when matching.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -49,6 +61,17 @@ pub enum RefType {
     Rrn,
     BankRef,
     ProviderTxnId,
+}
+
+impl RefType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Utr => "utr",
+            Self::Rrn => "rrn",
+            Self::BankRef => "bank_ref",
+            Self::ProviderTxnId => "provider_txn_id",
+        }
+    }
 }
 
 /// A typed, normalised reference extracted from a narration or statement column.
@@ -148,7 +171,11 @@ pub struct Row {
     pub schema_version: u32,
 
     pub date: String,
+    /// Signed integer minor units once the sign is resolved; unsigned magnitude while
+    /// `sign_inferred` is false (sign unknown, D-022).
     pub amount_minor: Minor,
+    /// True when normalization resolved the sign (explicit source direction or running
+    /// balance); false means sign unknown and excluded from confirmed totals (D-022).
     pub sign_inferred: bool,
     pub currency: String,
 
@@ -162,7 +189,10 @@ pub struct Row {
     pub source_file_id: String,
     pub source_file_label: Option<String>,
     pub adapter: String,
-    pub account_key: String,
+    /// Opaque per-install salted hash (D-017); `None` when the source gave no identifier
+    /// (pairing disabled, fall back to `account_label` with a warning). Never exported.
+    #[serde(default)]
+    pub account_key: Option<String>,
     pub account_id: Option<String>,
     pub account_label: String,
     pub balance_after_minor: Option<Minor>,
@@ -253,7 +283,7 @@ mod tests {
             source_file_id: "input-1".into(),
             source_file_label: None,
             adapter: "hdfc_savings_pdf@1.0.0".into(),
-            account_key: "opaque-test-key".into(),
+            account_key: Some("opaque-test-key".into()),
             account_id: None,
             account_label: "HDFC savings".into(),
             balance_after_minor: Some(10221150),
@@ -287,6 +317,14 @@ mod tests {
         assert!(json.contains("\"type\":\"utr\""));
         let back: Row = serde_json::from_str(&json).unwrap();
         assert_eq!(row, back);
+    }
+
+    #[test]
+    fn missing_account_key_deserializes_as_unresolved() {
+        let mut value = serde_json::to_value(sample_row()).unwrap();
+        value.as_object_mut().unwrap().remove("account_key");
+        let back: Row = serde_json::from_value(value).unwrap();
+        assert_eq!(back.account_key, None);
     }
 
     #[test]

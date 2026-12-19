@@ -13,7 +13,7 @@ The single unit the engine operates on. Produced by adapters, refined by reconci
 
   "date": "2026-08-18",              // ISO date; bank-authoritative
   "amount_minor": -3000000,          // signed integer minor units (paise/cents): debit < 0, credit > 0
-  "sign_inferred": false,            // true when sign came from a running balance; false => warning
+  "sign_inferred": false,            // true when normalization resolved the sign (explicit source direction or running balance); false => sign unknown warning (D-022)
   "currency": "INR",                 // ISO 4217; matching requires same currency
 
   "description": "UPI-EXAMPLESHOP-...", // raw narration as parsed
@@ -28,7 +28,7 @@ The single unit the engine operates on. Produced by adapters, refined by reconci
   "source_file_id": "input-1",       // FK to the session input entry (hash + adapter); no raw name
   "source_file_label": null,         // optional sanitized, user-editable display name; never digits
   "adapter": "hdfc_savings_pdf@1.0.0",
-  "account_key": "opaque-hash",      // internal per-install hashed identity (D-017); never exported
+  "account_key": "opaque-hash",      // internal per-install hashed identity (D-017); null when the source has no identifier; never exported
   "account_id": "uuid-or-null",      // FK to Account; null until the account is created/matched
   "account_label": "HDFC savings",   // non-sensitive display label (fallback when account_id is null)
   "balance_after_minor": 12345678,   // when available; integer minor units, same rule as amount
@@ -65,13 +65,16 @@ The single unit the engine operates on. Produced by adapters, refined by reconci
   (100 = 1.00 major unit) — never JSON floats, which break equality in match tiers. Presentation
   layers format minor units to decimal strings; storage/wire format stays integer. The minor-unit
   exponent is currency-defined (ISO 4217); do not assume 100 for every currency.
-- `amount_minor` sign is derived from the running balance when available (`sign_inferred: true`).
-  When it cannot be derived, the row keeps the unsigned amount, sets `sign_inferred: false`, and
+- `amount_minor` sign is resolved by normalization from an explicit source direction
+  (debit/credit column or signed amount) or from the running balance (`sign_inferred: true`).
+  When it cannot be resolved, the row keeps the unsigned amount, sets `sign_inferred: false`, and
   is marked `warning`; it is excluded from confirmed totals and is never defaulted to debit
   (D-022, `RECONCILIATION.md` §9).
 - `account_key` is a non-reversible, per-install-salted hash of institution + account/card
   identifier (D-017). It is internal identity for transfer pairing and coverage; never exported,
   never placed in evidence `detail`, logs, or community payloads. It is sensitive metadata.
+  When a source has no identifier, `account_key` is `null`: rows fall back to `account_label`,
+  pairing is disabled, and a `pairing_disabled` warning is recorded (D-017).
 - `source_file_id` references the session input entry (`sha256` + adapter); `source_file_label` is
   optional and user-editable. Raw filenames/paths are never stored, logged, or exported (D-023) —
   they routinely contain account/card digits or names.
