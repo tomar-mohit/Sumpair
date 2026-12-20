@@ -4,8 +4,9 @@
 > **core algorithm spec**, generalized from the original single-user script. Names refer to the
 > design, not final code. The Phase 0 baseline covers in-memory stages 1–5 (dedupe, guarded
 > wrapper merge, reversal drop, own-transfer pairing, settlement tiers from caller-supplied card
-> summaries) and stable sort, with marker sets in `ReconcileConfig`; date-window filtering,
-> stage 7 enrichment, golden fixture outputs, and broader per-source tuning remain to come.
+> summaries), stable sort, golden reconciliation fixtures (`fixtures/reconcile/`), and marker sets
+> in `ReconcileConfig`; date-window filtering, stage 7 enrichment, and broader per-source tuning
+> remain to come.
 
 ## 1. Objective
 

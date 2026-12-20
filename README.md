@@ -58,7 +58,9 @@ The design docs in [`docs/`](docs/) are finalized. Phase 0 has started:
 - `core/src/reconcile.rs`: in-memory reconciliation baseline — one-to-one dedupe, guarded
   wrapper merge (D-013/D-020), full-reference reversals, own-transfer pairing, card-bill
   settlement tiers from caller-supplied card summaries (D-019), fail-closed warnings, evidence,
-  and stable ordering. Enrichment, date-window filtering, persistence, and export are not built.
+  and stable ordering, with golden reconciliation fixtures under `fixtures/reconcile/`
+  (`core/tests/reconcile_golden.rs`). Enrichment, date-window filtering, persistence, and export
+  are not built.
 - `shells/cli/` (`sumpair`): reference CLI harness; a version stub for now.
 - `tools/fixture_builder/`: deterministic synthetic PDF/CSV fixture generator driven by JSON
   specs in `fixtures/specs/` ([`tools/fixture_builder/README.md`](tools/fixture_builder/README.md)).
