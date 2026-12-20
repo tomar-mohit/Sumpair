@@ -1,0 +1,54 @@
+{
+  "config": {
+    "own_names": ["JOHN DOE", "JANE DOE"]
+  },
+  "rows": [
+    {
+      "id": "A1",
+      "date": "2026-08-18",
+      "amount_minor": -200000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "acct-a",
+      "description": "NEFT JOHN DOE",
+      "refs": [{ "type": "utr", "value": "777777777777" }]
+    },
+    {
+      "id": "A2",
+      "date": "2026-08-18",
+      "amount_minor": 200000,
+      "source": "WALLET",
+      "source_kind": "generic",
+      "account": "acct-b",
+      "description": "WALLET TOPUP",
+      "refs": [{ "type": "utr", "value": "777777777777" }]
+    },
+    {
+      "id": "B1",
+      "date": "2026-08-18",
+      "amount_minor": -150000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "acct-a",
+      "description": "NEFT JANE DOE"
+    },
+    {
+      "id": "B2",
+      "date": "2026-08-19",
+      "amount_minor": 150000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "acct-b",
+      "description": "NEFT JANE DOE"
+    },
+    {
+      "id": "C1",
+      "date": "2026-08-20",
+      "amount_minor": -90000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "acct-c",
+      "description": "NEFT JANE DOE"
+    }
+  ]
+}

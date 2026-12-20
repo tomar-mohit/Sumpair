@@ -1,0 +1,27 @@
+{
+  "rows_in": 2,
+  "rows": [
+    {
+      "id": "B1",
+      "date": "2026-08-04",
+      "amount_minor": -500000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "warning",
+      "warnings": ["settlement marker/amount matches multiple card statements; left for review"],
+      "evidence": []
+    },
+    {
+      "id": "B2",
+      "date": "2026-08-04",
+      "amount_minor": -90000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "warning",
+      "warnings": ["settlement-looking debit could not be uniquely matched to a card statement; kept for review"],
+      "evidence": []
+    }
+  ],
+  "consumed": [],
+  "dropped": []
+}

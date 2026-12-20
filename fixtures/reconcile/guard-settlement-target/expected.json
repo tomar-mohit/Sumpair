@@ -1,0 +1,44 @@
+{
+  "rows_in": 3,
+  "rows": [
+    {
+      "id": "C1",
+      "date": "2026-07-01",
+      "amount_minor": -500000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "posted",
+      "warnings": [],
+      "evidence": []
+    },
+    {
+      "id": "B1",
+      "date": "2026-08-04",
+      "amount_minor": -500000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "card_settlement",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "card_settlement",
+          "rule": "settlement:issuer+amount",
+          "related_ids": ["B1", "C1"],
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "W1",
+      "date": "2026-08-04",
+      "amount_minor": -500000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "unmatched",
+      "warnings": ["wrapper row not matched to a bank or card row; kept for review"],
+      "evidence": []
+    }
+  ],
+  "consumed": [],
+  "dropped": []
+}

@@ -1,0 +1,72 @@
+{
+  "rows_in": 5,
+  "rows": [
+    {
+      "id": "B2",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "warning",
+      "warnings": ["possible partial reversal/refund against this row requires review"],
+      "evidence": []
+    },
+    {
+      "id": "V2",
+      "date": "2026-08-19",
+      "amount_minor": 40000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "warning",
+      "warnings": ["partial reversal/refund requires review; no rows were dropped"],
+      "evidence": []
+    },
+    {
+      "id": "V3",
+      "date": "2026-08-20",
+      "amount_minor": 5000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "warning",
+      "warnings": ["reversal with no matching original; kept for review"],
+      "evidence": []
+    }
+  ],
+  "consumed": [],
+  "dropped": [
+    {
+      "id": "B1",
+      "date": "2026-08-18",
+      "amount_minor": -50000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "dropped",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "reversal",
+          "rule": "reversal:ref",
+          "related_ids": ["B1", "V1"],
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "V1",
+      "date": "2026-08-19",
+      "amount_minor": 50000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "dropped",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "reversal",
+          "rule": "reversal:ref",
+          "related_ids": ["B1", "V1"],
+          "confidence": "high"
+        }
+      ]
+    }
+  ]
+}

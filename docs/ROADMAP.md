@@ -49,6 +49,8 @@ Deliverables:
 - Author synthetic fixtures for every supported source (see `fixtures/README.md` layout).
 - Golden-file tests for the reconcile stages — **including the D-013 merge-guard vectors**
   (`RECONCILIATION.md` §16): top-up false-merge, ref-conflict, load-claim, wrapper→card.
+  Implemented for the Phase 0 reconciliation baseline in `fixtures/reconcile/` with 13 reviewed
+  scenarios (`core/tests/reconcile_golden.rs`).
 - Document the algorithm in `RECONCILIATION.md` (done at spec level).
 - **Storage deferred (D-015):** SQLite embedded behind an abstraction, Phase 2. Phase 0 engine
   runs in-memory only; no `store/` module.

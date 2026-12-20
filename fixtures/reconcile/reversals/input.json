@@ -1,0 +1,54 @@
+{
+  "rows": [
+    {
+      "id": "B1",
+      "date": "2026-08-18",
+      "amount_minor": -50000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "bank-a",
+      "description": "UPI SHOP",
+      "refs": [{ "type": "utr", "value": "444444444444" }]
+    },
+    {
+      "id": "V1",
+      "date": "2026-08-19",
+      "amount_minor": 50000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "bank-a",
+      "description": "REV- UPI SHOP",
+      "refs": [{ "type": "utr", "value": "444444444444" }]
+    },
+    {
+      "id": "B2",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "bank-a",
+      "description": "UPI SHOP",
+      "refs": [{ "type": "utr", "value": "555555555555" }]
+    },
+    {
+      "id": "V2",
+      "date": "2026-08-19",
+      "amount_minor": 40000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "bank-a",
+      "description": "REV- PARTIAL UPI SHOP",
+      "refs": [{ "type": "utr", "value": "555555555555" }]
+    },
+    {
+      "id": "V3",
+      "date": "2026-08-20",
+      "amount_minor": 5000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "bank-a",
+      "description": "REV- LONE",
+      "refs": [{ "type": "utr", "value": "666666666666" }]
+    }
+  ]
+}

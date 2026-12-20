@@ -72,6 +72,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     wrapper→card, discount tiers, all settlement tiers, ambiguity/no-card warnings, reversals,
     own transfers, cross-currency/sign-unknown fail-closed cases, evidence versions, and row
     accounting.
+  - Golden reconciliation fixtures (`fixtures/reconcile/*/{input,expected}.json`,
+    `reconcile_golden` integration test): 13 reviewed scenarios cover shared-UTR merge,
+    wrapper→card merge, merge guards, ref conflict, load and settlement reserves, ref-less
+    top-up, reversed wrapper, reversals, own transfers, duplicates, all settlement tiers,
+    partial settlements, and ambiguity/no-match warnings. Serialization on reconciliation
+    input/output types supports fixture projections; tests assert determinism, row accounting,
+    evidence on removals, evidence versions, stable sorting, and exact projections.
 - PDF extraction & statement adapters (Phase 0):
   - `extract`: core-owned `PdfTextExtractor` trait and pure-Rust `pdf-extract` backend with
     transient-password handling, password-required/invalid-password errors, and unsupported

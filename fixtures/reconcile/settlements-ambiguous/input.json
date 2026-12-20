@@ -1,0 +1,42 @@
+{
+  "rows": [
+    {
+      "id": "B1",
+      "date": "2026-08-04",
+      "amount_minor": -500000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "bank-a",
+      "description": "CRED PAYMENT"
+    },
+    {
+      "id": "B2",
+      "date": "2026-08-04",
+      "amount_minor": -90000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "bank-a",
+      "description": "CRED PAYMENT"
+    }
+  ],
+  "card_statements": [
+    {
+      "account_key": "card-a",
+      "issuer": "BANK A",
+      "currency": "INR",
+      "total_minor": 500000,
+      "due_date": "2026-08-05",
+      "row_ids": ["C1"],
+      "payment_refs": []
+    },
+    {
+      "account_key": "card-b",
+      "issuer": "BANK B",
+      "currency": "INR",
+      "total_minor": 500000,
+      "due_date": "2026-08-05",
+      "row_ids": ["C2"],
+      "payment_refs": []
+    }
+  ]
+}

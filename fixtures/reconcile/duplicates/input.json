@@ -1,0 +1,47 @@
+{
+  "rows": [
+    {
+      "id": "W",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "source": "CRED",
+      "source_kind": "wrapper",
+      "account": "wallet-a",
+      "description": "PAYMENT",
+      "source_file_id": "cred-export"
+    },
+    {
+      "id": "M",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "source": "MANUAL",
+      "source_kind": "manual",
+      "account": "manual",
+      "description": "manual entry",
+      "source_file_id": "manual-1"
+    },
+    {
+      "id": "R1",
+      "date": "2026-08-19",
+      "amount_minor": -100000,
+      "source": "CRED",
+      "source_kind": "wrapper",
+      "account": "wallet-a",
+      "description": "PAYMENT",
+      "source_file_id": "cred-export-1",
+      "refs": [{ "type": "provider_txn_id", "value": "TX1" }]
+    },
+    {
+      "id": "R2",
+      "date": "2026-08-19",
+      "amount_minor": -100000,
+      "source": "CRED",
+      "source_kind": "wrapper",
+      "account": "wallet-a",
+      "description": "PAYMENT",
+      "source_file_id": "cred-export-2",
+      "source_status": "failed",
+      "refs": [{ "type": "provider_txn_id", "value": "TX1" }]
+    }
+  ]
+}

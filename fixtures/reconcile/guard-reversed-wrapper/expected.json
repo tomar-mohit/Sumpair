@@ -1,0 +1,65 @@
+{
+  "rows_in": 3,
+  "rows": [],
+  "consumed": [
+    {
+      "id": "W1",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "merged",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "merge_wrapper",
+          "rule": "ref",
+          "related_ids": ["W1", "B1"],
+          "confidence": "high"
+        }
+      ]
+    }
+  ],
+  "dropped": [
+    {
+      "id": "B1",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "dropped",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "merge_wrapper",
+          "rule": "ref",
+          "related_ids": ["W1", "B1"],
+          "confidence": "high"
+        },
+        {
+          "kind": "reversal",
+          "rule": "reversal:ref",
+          "related_ids": ["B1", "V1"],
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "V1",
+      "date": "2026-08-19",
+      "amount_minor": 100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "dropped",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "reversal",
+          "rule": "reversal:ref",
+          "related_ids": ["B1", "V1"],
+          "confidence": "high"
+        }
+      ]
+    }
+  ]
+}

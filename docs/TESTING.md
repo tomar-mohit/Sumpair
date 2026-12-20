@@ -1,10 +1,10 @@
 # Testing Strategy
 
-> Status: Phase 0. Core unit tests, fixture integration tests, and reconciliation vector tests
-> exist (account identity, sign inference, integrity checks, row IDs, generic CSV, HDFC/ICICI
-> PDF extraction/parsing, dedupe, merge guards, reversals, own transfers, settlements); this doc
-> defines how the full suite will grow. `extract.py` is a prototype (D-011) and not the test
-> target.
+> Status: Phase 0. Core unit tests, fixture integration tests, reconciliation vector tests, and
+> golden reconciliation fixtures exist (account identity, sign inference, integrity checks, row
+> IDs, generic CSV, HDFC/ICICI PDF extraction/parsing, dedupe, merge guards, reversals, own
+> transfers, settlements); this doc defines how the full suite will grow. `extract.py` is a
+> prototype (D-011) and not the test target.
 
 ## 1. Goals
 
@@ -63,7 +63,13 @@ fixtures/
 
 ## 4. Golden tests
 
-- Each fixture has an expected normalized/exported output.
+- Each source fixture has an expected normalized/exported output.
+- `core/tests/reconcile_golden.rs` loads every scenario under `fixtures/reconcile/<scenario>/`
+  from compact `input.json`, reconciles it twice, checks determinism, row accounting, evidence
+  on removed rows, versioned evidence, and stable sorting, then compares the exact projection
+  with `expected.json`. The suite currently requires at least 10 scenario directories and covers
+  merge guards/reserves, reversals, own transfers, duplicates, and all settlement tiers
+  (`fixtures/README.md` documents the schemas).
 - Compare deterministically (stable ordering and IDs).
 - Golden updates require review; never auto-accept to "make it green".
 

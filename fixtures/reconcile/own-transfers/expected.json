@@ -1,0 +1,85 @@
+{
+  "rows_in": 5,
+  "rows": [
+    {
+      "id": "A1",
+      "date": "2026-08-18",
+      "amount_minor": -200000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "own_transfer",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "own_transfer",
+          "rule": "own_transfer:ref",
+          "related_ids": ["A1", "A2"],
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "A2",
+      "date": "2026-08-18",
+      "amount_minor": 200000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "own_transfer",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "own_transfer",
+          "rule": "own_transfer:ref",
+          "related_ids": ["A1", "A2"],
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "B1",
+      "date": "2026-08-18",
+      "amount_minor": -150000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "own_transfer",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "own_transfer",
+          "rule": "own_transfer:amount+date",
+          "related_ids": ["B1", "B2"],
+          "confidence": "medium"
+        }
+      ]
+    },
+    {
+      "id": "B2",
+      "date": "2026-08-19",
+      "amount_minor": 150000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "own_transfer",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "own_transfer",
+          "rule": "own_transfer:amount+date",
+          "related_ids": ["B1", "B2"],
+          "confidence": "medium"
+        }
+      ]
+    },
+    {
+      "id": "C1",
+      "date": "2026-08-20",
+      "amount_minor": -90000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "warning",
+      "warnings": ["unpaired own-transfer candidate; manual review required"],
+      "evidence": []
+    }
+  ],
+  "consumed": [],
+  "dropped": []
+}

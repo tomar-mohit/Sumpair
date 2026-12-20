@@ -1,0 +1,62 @@
+{
+  "rows_in": 4,
+  "rows": [
+    {
+      "id": "W",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "unmatched",
+      "warnings": ["wrapper row not matched to a bank or card row; kept for review"],
+      "evidence": []
+    },
+    {
+      "id": "R1",
+      "date": "2026-08-19",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "unmatched",
+      "warnings": ["wrapper row not matched to a bank or card row; kept for review"],
+      "evidence": []
+    }
+  ],
+  "consumed": [],
+  "dropped": [
+    {
+      "id": "M",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "dropped",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "dedupe",
+          "rule": "dedupe:date+amount",
+          "related_ids": ["W", "M"],
+          "confidence": "medium"
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "date": "2026-08-19",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "dropped",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "dedupe",
+          "rule": "dedupe:txn",
+          "related_ids": ["R1", "R2"],
+          "confidence": "high"
+        }
+      ]
+    }
+  ]
+}

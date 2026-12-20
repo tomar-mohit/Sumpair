@@ -1,0 +1,88 @@
+{
+  "rows_in": 6,
+  "rows": [
+    {
+      "id": "C1",
+      "date": "2026-07-01",
+      "amount_minor": -500000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "posted",
+      "warnings": [],
+      "evidence": []
+    },
+    {
+      "id": "C2",
+      "date": "2026-07-01",
+      "amount_minor": -300000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "posted",
+      "warnings": [],
+      "evidence": []
+    },
+    {
+      "id": "C3",
+      "date": "2026-07-01",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "posted",
+      "warnings": [],
+      "evidence": []
+    },
+    {
+      "id": "B1",
+      "date": "2026-08-04",
+      "amount_minor": -500000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "card_settlement",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "card_settlement",
+          "rule": "settlement:issuer+amount",
+          "related_ids": ["B1", "C1"],
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "B2",
+      "date": "2026-08-05",
+      "amount_minor": -300000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "card_settlement",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "card_settlement",
+          "rule": "settlement:marker+amount",
+          "related_ids": ["B2", "C2"],
+          "confidence": "medium"
+        }
+      ]
+    },
+    {
+      "id": "B3",
+      "date": "2026-08-06",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "card_settlement",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "card_settlement",
+          "rule": "settlement:ref",
+          "related_ids": ["B3", "C3"],
+          "confidence": "high"
+        }
+      ]
+    }
+  ],
+  "consumed": [],
+  "dropped": []
+}

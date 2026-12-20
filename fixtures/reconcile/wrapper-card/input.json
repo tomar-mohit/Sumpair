@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "id": "C1",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "source": "HDFC_CARD",
+      "source_kind": "card",
+      "account": "card-a",
+      "description": "CARD SPEND"
+    },
+    {
+      "id": "W1",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "source": "PHONEPE",
+      "source_kind": "wrapper",
+      "account": "wallet-a",
+      "description": "CARD SPEND"
+    }
+  ]
+}

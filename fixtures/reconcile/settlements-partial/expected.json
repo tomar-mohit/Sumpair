@@ -1,0 +1,51 @@
+{
+  "rows_in": 3,
+  "rows": [
+    {
+      "id": "C1",
+      "date": "2026-07-01",
+      "amount_minor": -500000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "posted",
+      "warnings": [],
+      "evidence": []
+    },
+    {
+      "id": "P1",
+      "date": "2026-08-04",
+      "amount_minor": -200000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "card_settlement",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "card_settlement",
+          "rule": "settlement:partial",
+          "related_ids": ["P1", "P2", "C1"],
+          "confidence": "medium"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "date": "2026-08-05",
+      "amount_minor": -300000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "card_settlement",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "card_settlement",
+          "rule": "settlement:partial",
+          "related_ids": ["P1", "P2", "C1"],
+          "confidence": "medium"
+        }
+      ]
+    }
+  ],
+  "consumed": [],
+  "dropped": []
+}

@@ -1,0 +1,42 @@
+{
+  "rows": [
+    {
+      "id": "B1",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "bank-a",
+      "description": "UPI SHOP PAYMENT",
+      "refs": [{ "type": "utr", "value": "111111111111" }]
+    },
+    {
+      "id": "W1",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "source": "PHONEPE",
+      "source_kind": "wrapper",
+      "account": "wallet-a",
+      "description": "UPI SHOP PAYMENT",
+      "refs": [{ "type": "utr", "value": "111111111111" }]
+    },
+    {
+      "id": "B2",
+      "date": "2026-08-19",
+      "amount_minor": -50000,
+      "source": "HDFC",
+      "source_kind": "bank",
+      "account": "bank-a",
+      "description": "CARD SHOP PAYMENT"
+    },
+    {
+      "id": "W2",
+      "date": "2026-08-20",
+      "amount_minor": -50000,
+      "source": "PHONEPE",
+      "source_kind": "wrapper",
+      "account": "wallet-a",
+      "description": "CARD SHOP PAYMENT"
+    }
+  ]
+}

@@ -6,13 +6,15 @@
 
 use std::collections::BTreeSet;
 
+use serde::{Deserialize, Serialize};
+
 use crate::model::{
     Confidence, Disposition, Evidence, EvidenceKind, EvidenceRule, Minor, RefType, Row, SourceKind,
     SourceStatus, TypedRef,
 };
 
 /// A card statement's due total, supplied by the caller for settlement matching.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CardStatementSummary {
     /// Opaque per-install account identity shared with the card rows.
     pub account_key: String,
@@ -30,14 +32,15 @@ pub struct CardStatementSummary {
 }
 
 /// Reconciliation inputs: normalized rows plus optional card statement summaries.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ReconcileInput {
     pub rows: Vec<Row>,
     pub card_statements: Vec<CardStatementSummary>,
 }
 
 /// Configurable markers and windows. Windows are rule-versioned defaults.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ReconcileConfig {
     pub engine_version: String,
     pub rule_version: String,
@@ -93,7 +96,7 @@ fn words(values: &[&str]) -> Vec<String> {
 }
 
 /// Result ledger with explicit row accounting (`rows_in == surviving + consumed + dropped`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReconcileOutput {
     /// Surviving rows (`posted`, `card_settlement`, `own_transfer`, `unmatched`, `warning`).
     pub rows: Vec<Row>,

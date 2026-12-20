@@ -1,0 +1,42 @@
+{
+  "rows_in": 2,
+  "rows": [
+    {
+      "id": "C1",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "posted",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "merge_wrapper",
+          "rule": "exact",
+          "related_ids": ["W1", "C1"],
+          "confidence": "high"
+        }
+      ]
+    }
+  ],
+  "consumed": [
+    {
+      "id": "W1",
+      "date": "2026-08-18",
+      "amount_minor": -100000,
+      "sign_inferred": true,
+      "currency": "INR",
+      "disposition": "merged",
+      "warnings": [],
+      "evidence": [
+        {
+          "kind": "merge_wrapper",
+          "rule": "exact",
+          "related_ids": ["W1", "C1"],
+          "confidence": "high"
+        }
+      ]
+    }
+  ],
+  "dropped": []
+}
