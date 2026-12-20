@@ -59,15 +59,18 @@ The design docs in [`docs/`](docs/) are finalized. Phase 0 has started:
   wrapper merge (D-013/D-020), full-reference reversals, own-transfer pairing, card-bill
   settlement tiers from caller-supplied card summaries (D-019), fail-closed warnings, evidence,
   and stable ordering, with golden reconciliation fixtures under `fixtures/reconcile/`
-  (`core/tests/reconcile_golden.rs`). Enrichment, date-window filtering, persistence, and export
-  are not built.
+  (`core/tests/reconcile_golden.rs`).
+- `core/src/export.rs`: canonical ledger export of surviving rows — default full-provenance JSON
+  (opt-in `ids` level) and lossy CSV, with sensitive-field exclusions, stable ordering, and
+  round-trip/privacy tests (D-024; `core/tests/export_ledger.rs`). Enrichment, date-window
+  filtering, and persistence are not built.
 - `shells/cli/` (`sumpair`): reference CLI harness; a version stub for now.
 - `tools/fixture_builder/`: deterministic synthetic PDF/CSV fixture generator driven by JSON
   specs in `fixtures/specs/` ([`tools/fixture_builder/README.md`](tools/fixture_builder/README.md)).
 
-The Android app, persistence, enrichment, export, and coverage checks have not started. A
-personal, local-only script (`extract.py`, not committed) was used to validate the idea on real
-statements; it is **not** the product and will not be ported as-is (D-011).
+The Android app, persistence, enrichment, coverage checks, and target export mappings have not
+started. A personal, local-only script (`extract.py`, not committed) was used to validate the
+idea on real statements; it is **not** the product and will not be ported as-is (D-011).
 
 **Publication note:** the repo excludes the prototype and personal artifacts — `extract.py`,
 `.env`, `providers.csv`, and `output/` are gitignored and must never be committed (D-011, D-016).

@@ -37,6 +37,8 @@ Deliverables:
   required; the choice is validated by intent (one core, every shell; reconciliation as moot;
   offline-first).
 - Extract the pipeline into modules: `adapters/`, `normalize/`, `reconcile/`, `enrich/`, `export/`.
+  Adapters, normalization, reconcile, and the canonical JSON/CSV export baseline (`export.rs`,
+  D-024) have landed; enrichment and target mappings remain.
 - Define the `SourceAdapter` interface and the normalized row schema.
 - **Fixture-builder tooling (priority):** a script that emits synthetic statement PDFs/CSVs from
   declarative row data, so fixtures for wrapped narrations, multi-page footers, and encrypted

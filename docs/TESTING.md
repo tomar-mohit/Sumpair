@@ -1,10 +1,10 @@
 # Testing Strategy
 
-> Status: Phase 0. Core unit tests, fixture integration tests, reconciliation vector tests, and
-> golden reconciliation fixtures exist (account identity, sign inference, integrity checks, row
-> IDs, generic CSV, HDFC/ICICI PDF extraction/parsing, dedupe, merge guards, reversals, own
-> transfers, settlements); this doc defines how the full suite will grow. `extract.py` is a
-> prototype (D-011) and not the test target.
+> Status: Phase 0. Core unit tests, fixture integration tests, reconciliation vector tests,
+> golden reconciliation fixtures, and the canonical export baseline exist (account identity, sign
+> inference, integrity checks, row IDs, generic CSV, HDFC/ICICI PDF extraction/parsing, dedupe,
+> merge guards, reversals, own transfers, settlements, JSON/CSV export); this doc defines how the
+> full suite will grow. `extract.py` is a prototype (D-011) and not the test target.
 
 ## 1. Goals
 
@@ -130,7 +130,10 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
 
 - adapter -> normalize -> reconcile -> export on real-shaped fixtures.
 - Overlapping re-import across sessions.
-- Export round-trip (CSV/JSON) preserves provenance/evidence.
+- Export round-trip (CSV/JSON) preserves provenance/evidence. Implemented baseline:
+  `core/tests/export_ledger.rs` covers surviving-only projection/order, full-vs-ids JSON,
+  account-key/ref/detail exclusions, JSON row round-trip, CSV header/evidence flattening, empty
+  exports, custom versions/file hashes, and reconcile -> export.
 - **Top-up scenario (D-013):** wallet load + same-day equal-amount wallet payment across
   bank + wallet statements — load pairs as own transfer, payment stays spend, nothing merges
   into the top-up row (`RECONCILIATION.md` §16).

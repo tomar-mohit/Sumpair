@@ -580,6 +580,34 @@ the file hash; no filename-based identity anywhere.
 
 ---
 
+## D-024: Canonical export baseline and provenance defaults
+
+**Status:** accepted (Phase 0 baseline)
+
+**Context:** `EXPORT.md` defined the canonical JSON/CSV projection but left the default provenance
+level, exact CSV degradation, and hash lookup open. Phase 0 needs an in-memory export path over
+`ReconcileOutput` before persistence/sessions exist.
+
+**Decision:**
+- `core/src/export.rs` projects caller-supplied rows only: skip `merged`/`dropped`, sort surviving
+  rows by `(date, id)`, and never emit `account_key` or raw filenames/paths. Committed-session
+  filtering remains the caller/store's responsibility until Phase 2 (D-021).
+- JSON defaults to `full` provenance (round-trips all non-sensitive row fields plus evidence
+  detail/versions and file provenance); `ids` is the minimal opt-in level (minimum ledger fields
+  and evidence kind/rule/related ids/confidence only).
+- CSV is always the lossy, fixed 24-column projection: evidence is flattened to kinds, rules, and
+  pipe-separated related row ids; warnings are joined and retained; refs/detail/account-key are
+  omitted. Output is UTF-8 with LF record terminators.
+- `ExportOptions` supplies provenance, session/row `engine_version` and `rule_version` (defaults:
+  current core constants), and an optional `source_file_hashes` map keyed by opaque
+  `source_file_id`; full JSON emits the resolved hash (null when absent), never a filename.
+
+**Consequences:** `docs/EXPORT.md`, `docs/TESTING.md`, `README.md`, and `CHANGELOG.md` updated;
+target mappings (hledger/Firefly/Actual) remain planned; storage work must supply committed
+sessions, recorded versions, and input hashes to preserve provenance across sessions.
+
+---
+
 ## ADR template
 
 ```markdown

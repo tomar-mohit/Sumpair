@@ -30,6 +30,14 @@ pub enum Disposition {
     Warning,
 }
 
+impl Disposition {
+    /// Whether this row belongs in the default export (`EXPORT.md` §2).
+    /// `merged` and `dropped` rows remain inspectable through other rows' evidence only.
+    pub fn is_surviving(self) -> bool {
+        !matches!(self, Self::Merged | Self::Dropped)
+    }
+}
+
 /// The kind of statement source a row came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -96,6 +104,21 @@ pub enum EvidenceKind {
     Warning,
 }
 
+impl EvidenceKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Dedupe => "dedupe",
+            Self::MergeWrapper => "merge_wrapper",
+            Self::Reversal => "reversal",
+            Self::OwnTransfer => "own_transfer",
+            Self::CardSettlement => "card_settlement",
+            Self::Split => "split",
+            Self::ManualLink => "manual_link",
+            Self::Warning => "warning",
+        }
+    }
+}
+
 /// Rule identifier recorded on an evidence record (`DATA_MODEL.md` §2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EvidenceRule {
@@ -131,6 +154,29 @@ pub enum EvidenceRule {
     Split,
     #[serde(rename = "manual_link")]
     ManualLink,
+}
+
+impl EvidenceRule {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ref => "ref",
+            Self::Exact => "exact",
+            Self::DiscountMarkerName => "discount:marker+name",
+            Self::DiscountMarker => "discount:marker",
+            Self::DiscountName => "discount:name",
+            Self::ReversalRef => "reversal:ref",
+            Self::OwnTransferRef => "own_transfer:ref",
+            Self::OwnTransferAmountDate => "own_transfer:amount+date",
+            Self::DedupeTxn => "dedupe:txn",
+            Self::DedupeDateAmount => "dedupe:date+amount",
+            Self::SettlementRef => "settlement:ref",
+            Self::SettlementIssuerAmount => "settlement:issuer+amount",
+            Self::SettlementMarkerAmount => "settlement:marker+amount",
+            Self::SettlementPartial => "settlement:partial",
+            Self::Split => "split",
+            Self::ManualLink => "manual_link",
+        }
+    }
 }
 
 /// How strongly the engine believes an evidence record.
@@ -261,7 +307,13 @@ mod tests {
         ];
         for (rule, expected) in cases {
             assert_eq!(serde_json::to_string(&rule).unwrap(), expected);
+            assert_eq!(format!("\"{}\"", rule.as_str()), expected);
         }
+        assert_eq!(EvidenceKind::MergeWrapper.as_str(), "merge_wrapper");
+        assert_eq!(EvidenceKind::CardSettlement.as_str(), "card_settlement");
+        assert!(Disposition::Posted.is_surviving());
+        assert!(!Disposition::Merged.is_surviving());
+        assert!(!Disposition::Dropped.is_surviving());
     }
 
     fn sample_row() -> Row {

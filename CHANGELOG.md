@@ -79,6 +79,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     partial settlements, and ambiguity/no-match warnings. Serialization on reconciliation
     input/output types supports fixture projections; tests assert determinism, row accounting,
     evidence on removals, evidence versions, stable sorting, and exact projections.
+- Canonical ledger export baseline (Phase 0, `core/src/export.rs`; D-024):
+  - `export_json`/`export_csv` project surviving rows only (`merged`/`dropped` excluded) in
+    deterministic `(date, id)` order, never emitting `account_key` or raw filenames.
+  - JSON defaults to full provenance (refs, evidence detail/versions, opaque file id, sanitized
+    label, optional hash from caller map) with opt-in `ids` level; `ExportOptions` supplies
+    session versions and file hashes.
+  - CSV is a fixed 24-column LF/UTF-8 lossy projection: integer minor units, warnings retained,
+    evidence flattened to kinds/rules/pipe-separated related ids, no refs/detail/account key.
+  - `export_ledger` integration suite covers stable ordering, privacy exclusions, provenance
+    levels, JSON row round-trip, empty exports, CSV headers/degradation, and reconcile -> export;
+    `Disposition::is_surviving` and evidence enum wire-string helpers added.
 - PDF extraction & statement adapters (Phase 0):
   - `extract`: core-owned `PdfTextExtractor` trait and pure-Rust `pdf-extract` backend with
     transient-password handling, password-required/invalid-password errors, and unsupported

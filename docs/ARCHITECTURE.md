@@ -113,7 +113,7 @@
 - Candidate backend: SQLite (embedded). Exact choice TBD (D-015).
 
 ### 3.6 Export (`export/`)
-- Canonical CSV and JSON.
+- Canonical CSV and JSON (Phase 0 baseline in `core/src/export.rs`; D-024).
 - Import/export bridges: Actual Budget, Firefly III, hledger, generic OFX/QIF (later).
 - Always export provenance: source, match evidence, session id.
 - Canonical row shape, target mappings, and provenance levels: [`EXPORT.md`](EXPORT.md).
