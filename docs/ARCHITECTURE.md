@@ -240,7 +240,8 @@ fixtures are the portable contract between implementations.
   - Meaning of `source_status: failed | pending` in the ledger and across sources
     (`DATA_MODEL.md` §1).
   - Precision/recall ground truth and threshold (`VISION.md` §8, `TESTING.md` §5).
-  - Export provenance defaults and target mappings (`EXPORT.md`).
+  - Target mappings for hledger/Firefly III/Actual Budget (`EXPORT.md`; canonical JSON/CSV
+    defaults settled by D-024).
 
 ## Related docs
 
