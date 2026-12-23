@@ -60,17 +60,27 @@ The design docs in [`docs/`](docs/) are finalized. Phase 0 has started:
   settlement tiers from caller-supplied card summaries (D-019), fail-closed warnings, evidence,
   and stable ordering, with golden reconciliation fixtures under `fixtures/reconcile/`
   (`core/tests/reconcile_golden.rs`).
+- `core/src/filter.rs`: validated inclusive ISO date windows (`DateWindow`) and evidence rules
+  for stage-6 filtering.
 - `core/src/export.rs`: canonical ledger export of surviving rows — default full-provenance JSON
   (opt-in `ids` level) and lossy CSV, with sensitive-field exclusions, stable ordering, and
-  round-trip/privacy tests (D-024; `core/tests/export_ledger.rs`). Enrichment, date-window
-  filtering, and persistence are not built.
-- `shells/cli/` (`sumpair`): reference CLI harness; a version stub for now.
+  round-trip/privacy tests (D-024; `core/tests/export_ledger.rs`).
+- `core/src/pipeline.rs`: in-memory fixture pipeline over caller-supplied file bytes — adapter
+  detection, core PDF extraction, parsing, reconciliation/date-window filtering, and export with
+  recorded input SHA-256 hashes. `core/tests/pipeline_fixture.rs` covers all committed CSV/PDF
+  fixtures end to end, including inclusive window boundaries and privacy checks (D-025).
+- `shells/cli/` (`sumpair`): reference CLI harness that runs the pipeline over local `.pdf`/`.csv`
+  files and writes JSON or CSV, with `--from`/`--to`, `--provenance`, `--own-name`, `--session-id`,
+  `--account-label`, and `--output` options (D-025; tested in `shells/cli/tests/cli.rs`). For a
+  synthetic fixture run:
+  `cargo run -p sumpair-cli -- --from 2026-06-02 --to 2026-06-11 fixtures/generic_csv/sample.csv fixtures/hdfc_savings/sample.pdf fixtures/icici_savings/sample.pdf`.
 - `tools/fixture_builder/`: deterministic synthetic PDF/CSV fixture generator driven by JSON
   specs in `fixtures/specs/` ([`tools/fixture_builder/README.md`](tools/fixture_builder/README.md)).
 
 The Android app, persistence, enrichment, coverage checks, and target export mappings have not
-started. A personal, local-only script (`extract.py`, not committed) was used to validate the
-idea on real statements; it is **not** the product and will not be ported as-is (D-011).
+started. A personal, local-only script (`extract.py`,
+not committed) was used to validate the idea on real statements; it is **not** the product and
+will not be ported as-is (D-011).
 
 **Publication note:** the repo excludes the prototype and personal artifacts — `extract.py`,
 `.env`, `providers.csv`, and `output/` are gitignored and must never be committed (D-011, D-016).
@@ -152,6 +162,7 @@ the long-term goal is a community-contributed adapter catalogue.
     ├── RECONCILIATION.md
     ├── EXPORT.md
     ├── PARSERS.md
+    ├── PDF_BACKEND_BENCHMARK.md
     ├── TESTING.md
     ├── DECISIONS.md
     ├── RELEASE.md

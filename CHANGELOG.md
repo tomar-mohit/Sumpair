@@ -90,10 +90,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `export_ledger` integration suite covers stable ordering, privacy exclusions, provenance
     levels, JSON row round-trip, empty exports, CSV headers/degradation, and reconcile -> export;
     `Disposition::is_surviving` and evidence enum wire-string helpers added.
+- Date-window filtering, in-memory pipeline, and CLI harness (Phase 0; D-025):
+  - `DateWindow` (`core/src/filter.rs`) validates inclusive ISO date bounds, rejects empty/
+    inverted windows, and round-trips through serde.
+  - Reconcile stage 6 filters post-matching surviving rows into `dropped` with `filter` /
+    `filter:date_window` evidence, preserving row accounting and keeping cross-boundary pairings
+    first; unit/vector coverage added.
+  - `core/src/pipeline.rs` runs file bytes through built-in adapter detection, core PDF
+    extraction/CSV parsing, reconciliation/date-window filtering, and export, recording opaque
+    `input-N` file IDs, SHA-256 input hashes, and prefixed parse warnings; input errors fail fast.
+  - `core/tests/pipeline_fixture.rs` exercises CSV/HDFC/ICICI fixtures end to end (determinism,
+    provenance, privacy exclusions, inclusive window boundaries) and `shells/cli/tests/cli.rs`
+    covers the real `sumpair` CLI (JSON/CSV output, `--from`/`--to`, error exit codes).
+- PDF backend benchmark (Phase 0, D-026; `docs/PDF_BACKEND_BENCHMARK.md`):
+  - Compared pure-Rust `pdf-extract`/`lopdf` against PDFium on text parity, extraction speed, and
+    WASM size using committed synthetic fixtures plus a generated 600-row PDF; both produced
+    identical adapter rows on the HDFC/ICICI fixtures.
+  - Pure Rust stays selected: 1.41 MB raw / 535 KB gzip WASM vs PDFium 5.30 MB / 2.46 MB gzip +
+    256 KB JS, avoiding a 7.9 MB native DLL, despite PDFium being ~1.26x faster on 600 rows.
+  - Core builds for `wasm32-unknown-unknown` (target-scoped `getrandom` `js` feature).
 - PDF extraction & statement adapters (Phase 0):
   - `extract`: core-owned `PdfTextExtractor` trait and pure-Rust `pdf-extract` backend with
     transient-password handling, password-required/invalid-password errors, and unsupported
-    scanned/empty PDF detection (D-018; PDFium/WASM benchmark still open).
+    scanned/empty PDF detection (D-018; backend benchmark resolved by D-026).
   - `hdfc_savings_pdf` and `icici_savings_pdf` adapters: header/detection, opening/closing
     balance and period metadata, masked-identifier `account_key` derivation, wrapped-narration
     reconstruction, typed bank refs + 12-digit UTR extraction, fail-closed sign inference from

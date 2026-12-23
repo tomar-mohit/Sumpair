@@ -1,10 +1,11 @@
 # Testing Strategy
 
 > Status: Phase 0. Core unit tests, fixture integration tests, reconciliation vector tests,
-> golden reconciliation fixtures, and the canonical export baseline exist (account identity, sign
-> inference, integrity checks, row IDs, generic CSV, HDFC/ICICI PDF extraction/parsing, dedupe,
-> merge guards, reversals, own transfers, settlements, JSON/CSV export); this doc defines how the
-> full suite will grow. `extract.py` is a prototype (D-011) and not the test target.
+> golden reconciliation fixtures, date-window filtering, the in-memory pipeline, canonical export,
+> and CLI integration tests exist (account identity, sign inference, integrity checks, row IDs,
+> generic CSV, HDFC/ICICI PDF extraction/parsing, dedupe, merge guards, reversals, own transfers,
+> settlements, JSON/CSV export); this doc defines how the full suite will grow. `extract.py` is a
+> prototype (D-011) and not the test target.
 
 ## 1. Goals
 
@@ -125,10 +126,16 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
   to a silent drop (`RECONCILIATION.md` §5.1).
 - Settlement tiers (D-019): `ref`, `issuer+amount`, `marker+amount`, `partial`; multi-card
   ambiguity and no-card-statement cases warn rather than guess.
+- Date window (D-025): inclusive bounds, open-ended windows, invalid/empty/inverted rejection,
+  serde round-trip, out-of-window `filter:date_window` evidence, and pairing-before-filter
+  (`core/src/filter.rs`, `core/tests/reconcile_vectors.rs`).
 
 ## 7. Integration tests
 
-- adapter -> normalize -> reconcile -> export on real-shaped fixtures.
+- Core pipeline on committed fixtures: `core/tests/pipeline_fixture.rs` runs CSV + HDFC/ICICI PDF
+  bytes through detection/extraction/parsing/reconciliation/date-window/export, checks
+  determinism, input SHA-256 provenance, privacy exclusions, surviving/dropped accounting, and
+  window boundaries. CLI end-to-end coverage lives in `shells/cli/tests/cli.rs`.
 - Overlapping re-import across sessions.
 - Export round-trip (CSV/JSON) preserves provenance/evidence. Implemented baseline:
   `core/tests/export_ledger.rs` covers surviving-only projection/order, full-vs-ids JSON,
@@ -147,8 +154,9 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
   cards with the same total stays ambiguous + `warning`; no card statement → kept + `warning`.
 - **Cross-session ledger (D-021):** only committed sessions export; re-import updates in place;
   undo restores the previous committed set.
-- **Partial failure:** one unreadable input is recorded with a warning and does not abort or
-  silently omit the rest of the session.
+- **Partial failure (deferred to sessions, Phase 2):** once storage exists, an unreadable input
+  should be recorded with a warning and not silently omit the rest of the session. Phase 0's
+  in-memory pipeline and CLI fail fast with an opaque input index and emit no ledger output.
 - **EMI warning:** card EMI + bank EMI in the same period produces a session warning, rows kept.
 - **Coverage:** missing statement month produces a session `coverage_gaps` warning; contiguous
   imports produce none (`RECONCILIATION.md` §14).

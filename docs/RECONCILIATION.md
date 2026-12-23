@@ -1,12 +1,12 @@
 # Reconciliation
 
-> Status: planning plus Phase 0 baseline implementation (`core/src/reconcile.rs`). This is the
-> **core algorithm spec**, generalized from the original single-user script. Names refer to the
-> design, not final code. The Phase 0 baseline covers in-memory stages 1–5 (dedupe, guarded
-> wrapper merge, reversal drop, own-transfer pairing, settlement tiers from caller-supplied card
-> summaries), stable sort, golden reconciliation fixtures (`fixtures/reconcile/`), and marker sets
-> in `ReconcileConfig`; date-window filtering, stage 7 enrichment, and broader per-source tuning
-> remain to come.
+> Status: planning plus Phase 0 implementation (`core/src/reconcile.rs`, `core/src/filter.rs`).
+> This is the **core algorithm spec**, generalized from the original single-user script. Names
+> refer to the design, not final code. The Phase 0 baseline covers in-memory stages 1–6 (dedupe,
+> guarded wrapper merge, reversal drop, own-transfer pairing, settlement tiers from caller-supplied
+> card summaries, inclusive date-window filtering), stable sort, golden reconciliation fixtures
+> (`fixtures/reconcile/`), and marker sets in `ReconcileConfig`; stage 7 enrichment, coverage
+> checks, and broader per-source tuning remain to come (D-024, D-025).
 
 ## 1. Objective
 
@@ -43,6 +43,9 @@ Why this order:
   wrapper attachment and any own-transfer pairing, then be classified as settlement — otherwise
   it is double-counted as spend on top of the card rows it settled.
 - **dedupe first**: duplicate copies otherwise claim multiple bank rows.
+- **filter last**: matching stages 1–5 must see the whole imported history, including rows just
+  outside the requested window. Hiding rows first would leave cross-boundary transfer/settlement
+  halves unpaired and could misclassify them as income or spend.
 
 > **Why the order is *not* further optimized (D-013):** it is tempting to run own-transfer
 > pairing before `merge_wrappers` to fix the wallet top-up hazard (see §5 Guards). That was
@@ -50,6 +53,23 @@ Why this order:
 > reversals-before-transfers constraints above (a reversed self-transfer would be claimed
 > before its reversal is cancelled). The hazard is closed by **guards inside merge instead**
 > — never by reordering these stages.
+
+### 3.1 Date window (`filter`, D-025)
+
+`ReconcileConfig.date_window` optionally carries a validated `DateWindow`: an inclusive range over
+ISO `YYYY-MM-DD` dates (`from`, `to`, or both; `from <= to`; invalid/empty bounds are rejected at
+construction/deserialization). Filtering runs at stage 6 **after** stages 1–5 and sign-unknown
+warning classification, then stable sort follows.
+
+- Rows whose date lies outside the window become `disposition: dropped` with a
+  `filter:date_window` evidence record (`kind: filter`, detail names the window, `related_ids`
+  contains the row's own id) — never silently removed. `rows_in == surviving + consumed + dropped`
+  remains true, and excluded rows are absent from the surviving ledger/export.
+- Boundaries are inclusive. Matching itself uses all imported rows; a cross-boundary
+  own-transfer/settlement pair is resolved first and only then are out-of-window survivors
+  filtered.
+- Phase 0 pipeline/CLI applies this window per run; committed-session-wide filtering remains a
+  Phase 2 store concern.
 
 ## 4. Dedupe
 

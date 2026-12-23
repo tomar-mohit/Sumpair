@@ -102,6 +102,7 @@ pub enum EvidenceKind {
     Split,
     ManualLink,
     Warning,
+    Filter,
 }
 
 impl EvidenceKind {
@@ -115,6 +116,7 @@ impl EvidenceKind {
             Self::Split => "split",
             Self::ManualLink => "manual_link",
             Self::Warning => "warning",
+            Self::Filter => "filter",
         }
     }
 }
@@ -154,6 +156,8 @@ pub enum EvidenceRule {
     Split,
     #[serde(rename = "manual_link")]
     ManualLink,
+    #[serde(rename = "filter:date_window")]
+    DateWindow,
 }
 
 impl EvidenceRule {
@@ -175,6 +179,7 @@ impl EvidenceRule {
             Self::SettlementPartial => "settlement:partial",
             Self::Split => "split",
             Self::ManualLink => "manual_link",
+            Self::DateWindow => "filter:date_window",
         }
     }
 }
@@ -311,6 +316,12 @@ mod tests {
         }
         assert_eq!(EvidenceKind::MergeWrapper.as_str(), "merge_wrapper");
         assert_eq!(EvidenceKind::CardSettlement.as_str(), "card_settlement");
+        assert_eq!(EvidenceKind::Filter.as_str(), "filter");
+        assert_eq!(EvidenceRule::DateWindow.as_str(), "filter:date_window");
+        assert_eq!(
+            serde_json::to_string(&EvidenceRule::DateWindow).unwrap(),
+            "\"filter:date_window\""
+        );
         assert!(Disposition::Posted.is_surviving());
         assert!(!Disposition::Merged.is_surviving());
         assert!(!Disposition::Dropped.is_surviving());

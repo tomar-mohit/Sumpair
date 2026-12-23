@@ -446,7 +446,8 @@ the backend behind the same trait (not the architecture).
 
 **Implementation note (Phase 0):** the fixture text-quality path currently uses the pure-Rust
 `pdf-extract`/`lopdf` backend behind `PdfTextExtractor` (encrypted PDFs use a transient password);
-the PDFium/WASM-size/performance benchmark remains open, and the backend choice is not final.
+the PDFium/WASM-size/performance benchmark is recorded in
+[`PDF_BACKEND_BENCHMARK.md`](PDF_BACKEND_BENCHMARK.md) and D-026.
 
 ---
 
@@ -605,6 +606,66 @@ level, exact CSV degradation, and hash lookup open. Phase 0 needs an in-memory e
 **Consequences:** `docs/EXPORT.md`, `docs/TESTING.md`, `README.md`, and `CHANGELOG.md` updated;
 target mappings (hledger/Firefly/Actual) remain planned; storage work must supply committed
 sessions, recorded versions, and input hashes to preserve provenance across sessions.
+
+---
+
+## D-025: Date-window filtering, in-memory pipeline, and CLI harness
+
+**Status:** accepted (Phase 0)
+
+**Context:** Stage 6 specified a date window but the engine had none, and the `sumpair` CLI was
+only a version stub, so no end-to-end fixture path existed from file bytes to canonical export.
+Phase 0 needs precise filter semantics and a thin reference shell before the Android shell and
+storage land.
+
+**Decision:**
+- `DateWindow` (`core/src/filter.rs`) represents a validated inclusive Gregorian ISO date
+  range with optional `from`/`to` bounds; at least one bound is required and `from <= to`.
+  Invalid/empty/inverted windows fail construction/deserialization.
+- Reconciliation applies the window at stage 6, after matching stages 1–5 and sign-warning
+  classification, before stable sort. Matching sees all imported rows so cross-boundary
+  transfers/settlements resolve first. Out-of-window survivors become `disposition: dropped`
+  with `filter` / `filter:date_window` evidence naming the window, preserving
+  `rows_in == surviving + consumed + dropped`; exports omit them.
+- `core/src/pipeline.rs` orchestrates in-memory caller bytes: built-in adapter detection,
+  core-owned PDF extraction/UTF-8 CSV parsing, reconciliation with optional window, and canonical
+  export with input SHA-256 hashes. Inputs receive opaque `input-N` `source_file_id`s in caller
+  order; parse warnings are prefixed with that id. Phase 0 fails the whole run on any input error;
+  partial-failure session behavior remains deferred to storage (D-021).
+- `shells/cli/` is a thin harness: reads `.pdf`/`.csv` files, accepts `--from`, `--to`,
+  `--format`, `--provenance`, `--output`, `--account-label`, `--session-id`, and repeatable
+  `--own-name`, generates a per-run ephemeral account salt, prints warnings to stderr, and emits
+  no raw filenames in rows/errors/exports. Encrypted PDF password input and `.xlsx` parsing are
+  not exposed by the CLI yet.
+
+**Consequences:** Evidence wire enums gain `filter` / `filter:date_window`; `README.md`,
+`ARCHITECTURE.md`, `RECONCILIATION.md`, `DATA_MODEL.md`, `TESTING.md`, `ROADMAP.md`, and
+`AGENTS.md` updated. Store work must supply committed sessions and recorded input hashes and
+eventually handle partial input failures; the CLI's ephemeral salt is safe because account keys
+are never exported and pairing is per run. PDF backend benchmarking (D-018) remains open.
+
+---
+
+## D-026: Phase 0 PDF backend stays pure-Rust after benchmark
+
+**Status:** accepted (Phase 0)
+
+**Context:** D-018 required the PDF backend choice to pass text-quality, WASM-size, and
+performance benchmarks on synthetic fixtures before Phase 0 exit. The implemented backend is
+`pdf-extract`/`lopdf`; PDFium was the candidate alternative.
+
+**Decision:** Keep the pure-Rust `pdf-extract 0.12.1`/`lopdf` backend for Phase 0 (see
+[`PDF_BACKEND_BENCHMARK.md`](PDF_BACKEND_BENCHMARK.md)). On the committed HDFC/ICICI fixtures it
+produced 100% matching whitespace tokens and byte-identical adapter rows; its WASM footprint was
+1.41 MB raw / 535 KB gzip vs PDFium 5.30 MB raw / 2.46 MB gzip plus a 256 KB JS loader. PDFium
+was ~1.26x faster on a generated 600-row PDF but slower on tiny fixtures and requires shipping a
+7.9 MB native DLL (or separate WASM module) with platform packaging/licenses.
+
+**Consequences:** `core/src/extract.rs` stays on the pure-Rust implementation behind
+`PdfTextExtractor`; the Phase 0 benchmark and publication-gate checks are recorded in
+`PDF_BACKEND_BENCHMARK.md`. Revisit only if synthetic/real-shaped fixtures expose extraction
+quality failures or a throughput regression, and re-run the text-parity/WASM-size/performance
+benchmark before swapping.
 
 ---
 

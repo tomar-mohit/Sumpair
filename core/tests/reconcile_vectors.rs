@@ -1,3 +1,4 @@
+use sumpair_core::filter::DateWindow;
 use sumpair_core::model::{
     CategorySource, Confidence, Disposition, EvidenceKind, EvidenceRule, RefType, Row, SourceKind,
     SourceStatus, TypedRef,
@@ -1219,4 +1220,60 @@ fn output_evidence_records_engine_and_rule_versions() {
     assert_eq!(record.rule_version, "2026-01");
     assert_eq!(record.related_ids.len(), 2);
     assert!(!record.detail.is_empty());
+}
+
+#[test]
+fn date_window_filters_after_pairing_and_records_filter_evidence() {
+    let rows = vec![
+        desc(
+            base_row(
+                "B",
+                "2026-06-30",
+                -100_000,
+                "HDFC",
+                SourceKind::Bank,
+                "bank-a",
+            ),
+            "UPI JANE DOE TRANSFER",
+        ),
+        desc(
+            base_row(
+                "I",
+                "2026-07-01",
+                100_000,
+                "ICICI",
+                SourceKind::Bank,
+                "bank-b",
+            ),
+            "UPI JANE DOE TRANSFER",
+        ),
+    ];
+    let config = ReconcileConfig {
+        own_names: vec!["JANE DOE".into()],
+        date_window: Some(
+            DateWindow::new(Some("2026-06-01".into()), Some("2026-06-30".into())).unwrap(),
+        ),
+        ..ReconcileConfig::default()
+    };
+    let output = run(rows, Vec::new(), &config);
+
+    assert_eq!(output.rows_in(), 2);
+    assert_eq!(output.rows.len(), 1);
+    assert!(output.consumed.is_empty());
+    assert_eq!(output.dropped.len(), 1);
+    let bank = find(&output, "B").unwrap();
+    assert_eq!(bank.disposition, Disposition::OwnTransfer);
+    let outside = &output.dropped[0];
+    assert_eq!(outside.id, "I");
+    assert_eq!(outside.disposition, Disposition::Dropped);
+    let record = outside.evidence.last().unwrap();
+    assert_eq!(record.kind, EvidenceKind::Filter);
+    assert_eq!(record.rule, EvidenceRule::DateWindow);
+    assert_eq!(record.related_ids, vec!["I"]);
+    assert_eq!(
+        record.detail,
+        "outside requested date window (2026-06-01..=2026-06-30)"
+    );
+    assert_eq!(record.engine_version, config.engine_version);
+    assert_eq!(record.rule_version, config.rule_version);
 }

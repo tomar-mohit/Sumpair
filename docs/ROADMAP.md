@@ -37,8 +37,9 @@ Deliverables:
   required; the choice is validated by intent (one core, every shell; reconciliation as moot;
   offline-first).
 - Extract the pipeline into modules: `adapters/`, `normalize/`, `reconcile/`, `enrich/`, `export/`.
-  Adapters, normalization, reconcile, and the canonical JSON/CSV export baseline (`export.rs`,
-  D-024) have landed; enrichment and target mappings remain.
+  Adapters, normalization, reconcile stages 1–6 (including date-window filtering), the canonical
+  JSON/CSV export baseline, and the in-memory pipeline/CLI harness (`export.rs`, `filter.rs`,
+  `pipeline.rs`; D-024, D-025) have landed; enrichment and target mappings remain.
 - Define the `SourceAdapter` interface and the normalized row schema.
 - **Fixture-builder tooling (priority):** a script that emits synthetic statement PDFs/CSVs from
   declarative row data, so fixtures for wrapped narrations, multi-page footers, and encrypted
@@ -58,27 +59,29 @@ Deliverables:
   runs in-memory only; no `store/` module.
 - **Account identity (D-017):** local salted `account_key` so pairing/coverage work without a
   store; never exported.
-- **PDF extraction ownership (D-018):** core-owned extraction trait; benchmark the backend
-  (candidate: PDFium) for text quality, WASM size, and performance.
+- **PDF extraction ownership (D-018):** core-owned extraction trait; Phase 0 benchmark keeps
+  the pure-Rust backend (D-026, [`PDF_BACKEND_BENCHMARK.md`](PDF_BACKEND_BENCHMARK.md)).
 - **Fail-closed sign (D-022)** and **hash-based file provenance (D-023)** in the row schema.
 
 Exit criteria:
 
 - [x] Engine language set to Rust (D-006 accepted; shells: Android CLI-first reference, Kotlin/Compose first UI).
-- [ ] Engine runs on fixtures only; no real-data dependency.
-- [ ] Deterministic output for a given fixture set.
-- [ ] Every pipeline stage is unit-testable in isolation.
+- [x] Engine runs on fixtures only; no real-data dependency.
+- [x] Deterministic output for a given fixture set.
+- [x] Every pipeline stage is unit-testable in isolation.
 - [x] Merge-guard test vectors green (D-013) **and** the D-020 refinements (reversed wrapper,
       ref-less top-up, ref-less wrapper vs card bill).
 - [x] Settlement-tier test vectors green (D-019), including partial and multi-card ambiguity
       (unit vectors; card statement summaries are caller-supplied until a card adapter exists).
 - [x] Account identity works without a store (D-017); sign-unknown rows fail closed (D-022).
-- [ ] `extract.py` personal assumptions scrubbed from any product reference (D-016); the file
+- [x] `extract.py` personal assumptions scrubbed from any product reference (D-016); the file
       itself stays local-only/gitignored and is never published or packaged.
 - [x] Fixture-builder can emit at least one PDF per supported source from declarative row data.
-- [ ] PDF extraction backend benchmarked (text quality, WASM size, performance — D-018).
-- [ ] No secrets or personal identifiers anywhere in the repo.
-- [ ] No storage dependency in Phase 0 (in-memory engine only).
+- [x] PDF extraction backend benchmarked (text quality, WASM size, performance — D-018/D-026;
+      [`PDF_BACKEND_BENCHMARK.md`](PDF_BACKEND_BENCHMARK.md)).
+- [x] No secrets or personal identifiers anywhere in the repo (tracked-file scan; synthetic
+      fixtures only; local prototype/artifacts never tracked).
+- [x] No storage dependency in Phase 0 (in-memory engine only).
 
 Risks: over-fitting to the original two banks; premature abstraction; hand-crafted PDF fixtures
 scaling poorly without the fixture-builder.

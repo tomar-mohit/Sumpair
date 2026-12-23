@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
+use crate::filter::DateWindow;
 use crate::model::{
     Confidence, Disposition, Evidence, EvidenceKind, EvidenceRule, Minor, RefType, Row, SourceKind,
     SourceStatus, TypedRef,
@@ -54,6 +55,8 @@ pub struct ReconcileConfig {
     pub reversal_markers: Vec<String>,
     pub match_window_days: i64,
     pub settlement_window_days: i64,
+    /// Optional inclusive ledger date window, applied at stage 6 (after matching).
+    pub date_window: Option<DateWindow>,
 }
 
 impl Default for ReconcileConfig {
@@ -87,6 +90,7 @@ impl Default for ReconcileConfig {
             reversal_markers: words(&["REVERSAL", "REVERSED", "REV-", "RVSL"]),
             match_window_days: 1,
             settlement_window_days: 5,
+            date_window: None,
         }
     }
 }
@@ -136,6 +140,26 @@ pub fn reconcile(input: ReconcileInput, config: &ReconcileConfig) -> ReconcileOu
             );
             row.disposition = Disposition::Warning;
         }
+    }
+    if let Some(window) = &config.date_window {
+        let mut kept = Vec::with_capacity(rows.len());
+        for mut row in rows {
+            if window.contains(&row.date) {
+                kept.push(row);
+            } else {
+                row.evidence.push(evidence(
+                    config,
+                    EvidenceKind::Filter,
+                    EvidenceRule::DateWindow,
+                    vec![row.id.clone()],
+                    format!("outside requested date window ({})", window.label()),
+                    Confidence::High,
+                ));
+                row.disposition = Disposition::Dropped;
+                dropped.push(row);
+            }
+        }
+        rows = kept;
     }
     rows.sort_by(|a, b| (&a.date, &a.id).cmp(&(&b.date, &b.id)));
     consumed.sort_by(|a, b| a.id.cmp(&b.id));

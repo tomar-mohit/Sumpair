@@ -109,13 +109,13 @@ Attached to any merge/drop/pair decision. Designed to be shown in the "why?" pan
 ```jsonc
 {
   "kind": "merge_wrapper",          // dedupe | merge_wrapper | reversal | own_transfer
-                                     // | card_settlement | split | manual_link | warning
+                                     // | card_settlement | filter | split | manual_link | warning
   "rule": "ref",                    // ref | exact | discount:marker+name | discount:marker
-                                    // | discount:name | reversal:ref | own_transfer:ref
-                                    // | own_transfer:amount+date | dedupe:txn | dedupe:date+amount
-                                    // | settlement:ref | settlement:issuer+amount
-                                    // | settlement:marker+amount | settlement:partial
-                                    // | split | manual_link
+                                     // | discount:name | reversal:ref | own_transfer:ref
+                                     // | own_transfer:amount+date | dedupe:txn | dedupe:date+amount
+                                     // | settlement:ref | settlement:issuer+amount
+                                     // | settlement:marker+amount | settlement:partial
+                                     // | filter:date_window | split | manual_link
   "related_ids": ["id-a", "id-b"],  // rows involved
   "detail": "shared UTR 41583…, same sign, Δ amount 0 minor units",
   "confidence": "high",             // high | medium | low

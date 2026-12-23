@@ -1,10 +1,12 @@
 # Architecture
 
-> Status: planning. Target design; Phase 0 in-memory modules exist under `core/` (rows/adapters,
-> PDF extraction, normalization, and a reconciliation baseline).
+> Status: planning plus Phase 0 implementation. Target design; in-memory modules exist under
+> `core/` (rows/adapters, core PDF extraction, normalization, reconciliation stages 1–6 including
+> date-window filtering, canonical export, and the in-memory pipeline), and `shells/cli/` runs
+> the reference CLI over synthetic fixtures.
 >
-> Current reality: no app shell code exists yet. The reference prototype (`extract.py`) is
-> local-only and not committed (see D-011).
+> Current reality: only the CLI shell exists. Android/iOS/WASM UI code and persistence do not;
+> the reference prototype (`extract.py`) is local-only and not committed (see D-011).
 
 ## 1. Architectural principles
 
@@ -89,13 +91,13 @@
      income/expense.
   5. `classify_settlements` — mark card-bill payments as settlement, not spend, using the
      `settlement:*` tiers (see `RECONCILIATION.md` §8.1, D-019).
-  6. `filter/sort` — apply date window and stable ordering (implemented here).
+  6. `filter/sort` — apply date window and stable ordering (implemented here, D-025).
 - Stage 7, `enrich`, follows in module §3.4; `RECONCILIATION.md` §3 numbers it in the same pipeline.
 - **Coverage checks** (`RECONCILIATION.md` §14) run at session level after import, before
   review: they annotate the session with missing statement periods and never mutate rows.
 - Each stage emits **evidence** and **warnings**; no silent drops.
-- Phase 0 baseline is in `core/src/reconcile.rs`; date-window filtering stays to be added to
-  stage 6, and session-level coverage/enrichment modules have not landed yet.
+- Phase 0 stages 1–6 are in `core/src/reconcile.rs` (date window via `core/src/filter.rs`);
+  session-level coverage/enrichment modules have not landed yet.
 - Detailed spec: [`RECONCILIATION.md`](RECONCILIATION.md).
 
 ### 3.4 Enrich (`enrich/`)
@@ -117,6 +119,18 @@
 - Import/export bridges: Actual Budget, Firefly III, hledger, generic OFX/QIF (later).
 - Always export provenance: source, match evidence, session id.
 - Canonical row shape, target mappings, and provenance levels: [`EXPORT.md`](EXPORT.md).
+
+### 3.7 In-memory pipeline and CLI harness (Phase 0)
+- `core/src/pipeline.rs` (D-025) orchestrates caller-supplied file bytes in memory: built-in
+  adapter detection, core-owned PDF extraction/UTF-8 CSV parsing, normalization, reconciliation
+  with optional inclusive date window, and canonical export. It assigns opaque `input-N`
+  `source_file_id`s in input order, records input SHA-256 hashes, and aggregates parse warnings.
+- Input errors abort the in-memory run with an opaque input index; partial-failure session
+  semantics are deferred until storage exists (D-021). The pipeline makes no network calls.
+- `shells/cli/` is a thin harness over the pipeline: file reading, argument parsing, transient
+  passwordless PDF input, per-run account salt, stderr warnings, and stdout/`--output` export.
+  Raw filenames are never copied into rows, evidence, warnings, or CLI errors; encrypted PDF
+  passwords are not exposed by the CLI yet.
 
 ## 4. Data flow (single run)
 
@@ -211,16 +225,17 @@ fixtures are the portable contract between implementations.
 **Resolved (see ADRs):**
 
 - Engine language: Rust single core (D-006). No spike.
-- PDF text extraction: owned by the core behind a trait (D-018); backend/benchmark TBD.
+- PDF text extraction: owned by the core behind a trait (D-018); pure-Rust backend selected
+  after the Phase 0 benchmark (D-026, [`PDF_BACKEND_BENCHMARK.md`](PDF_BACKEND_BENCHMARK.md)).
 - Account identity: local salted `account_key` (D-017).
 - Merge guards and reserves (D-013, D-020); settlement tiers (D-019).
 - Storage backend: SQLite embedded (D-015); abstraction details TBD.
 - Sign inference fails closed (D-022); file provenance is hash-based (D-023).
+- Canonical export defaults (D-024); inclusive date-window filtering and the in-memory
+  pipeline/CLI harness (D-025).
 
 **Still open:**
 
-- PDF backend (PDFium vs pure-Rust) must pass text-quality, WASM-size, and performance
-  benchmarks at Phase 0 (D-018).
 - Shell tech per platform, confirm at Phase 1 (order set: CLI -> Android -> WASM/desktop).
 - Adapter-version compatibility with stored sessions.
 - Community catalogue protocol (transport, moderation, trust).

@@ -13,10 +13,12 @@ Guidance for coding agents working in this repo.
 - **Phase 0 only.** A Rust workspace exists: `core/` (`sumpair-core`: row/evidence wire model,
   salted account identity, sign inference/integrity checks, row IDs, adapter contract,
   `generic_csv` adapter, core-owned PDF extraction, `hdfc_savings_pdf`/`icici_savings_pdf`
-  adapters, and an in-memory reconciliation baseline in `core/src/reconcile.rs` with merge
-  guards, reversals, own transfers, and settlement vectors) and `shells/cli/` (`sumpair`, a
-  version stub), plus the Python `tools/fixture_builder/`. Enrichment, date-window filtering,
-  storage, export, coverage checks, and the Android project do not exist yet.
+  adapters, in-memory reconciliation stages 1–6 including inclusive date-window filtering in
+  `core/src/filter.rs`, canonical ledger export in `core/src/export.rs`, and the in-memory
+  orchestration pipeline in `core/src/pipeline.rs`) and `shells/cli/` (`sumpair`, a real CLI
+  harness over the pipeline with JSON/CSV output and date-window/own-name flags), plus the Python
+  `tools/fixture_builder/`. Enrichment, storage, coverage checks, and the Android project do not
+  exist yet.
 - `extract.py` is a **local prototype only**: a personal Python script used to validate the
   reconciliation pipeline on real statements. It is **not** the app and must **not** be ported
   as-is. It assumes personal data (own-name patterns, statement password from `.env`, personal
@@ -45,6 +47,14 @@ Guidance for coding agents working in this repo.
   settlement tiers, merge-guard refinements, cross-session ledger, fail-closed sign, file
   provenance) is likewise intentional. Read those ADRs before touching accounts, PDF handling,
   sign inference, or provenance.
+- Export defaults and date-window/pipeline/CLI contracts are settled by D-024/D-025. Do not
+  reorder date-window filtering before matching stages 1–5, remove `filter:date_window` evidence,
+  or leak raw filenames/`account_key` into rows, warnings, errors, or exports.
+- The Phase 0 PDF backend decision is D-026: keep pure-Rust `pdf-extract`/`lopdf` behind
+  `PdfTextExtractor` unless a re-run of `docs/PDF_BACKEND_BENCHMARK.md` justifies swapping.
+- Phase 0 pipeline/CLI fails fast on input errors (execution is in-memory, no session store yet);
+  do not reintroduce prototype dependencies (`.env` passwords, hardcoded dates, personal provider
+  seeds) to work around it.
 - **Publication gate (D-016):** `extract.py` still contains personal tokens (names, address
   fragments, account fragments) and is gitignored. Never force-add it, never package it, and
   never copy its personal assumptions (own-name regex, `.env`/password dependency, hardcoded

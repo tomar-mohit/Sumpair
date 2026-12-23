@@ -1,7 +1,8 @@
 # Parsers (Source Adapters)
 
 > Status: Phase 0. Contract defined; `generic_csv`, `hdfc_savings_pdf`, and `icici_savings_pdf`
-> are implemented in the Rust core (PDF text extraction behind a core-owned trait, D-018).
+> are implemented in the Rust core (PDF text extraction behind a core-owned trait, D-018;
+> pure-Rust backend retained after the Phase 0 benchmark, D-026 / `PDF_BACKEND_BENCHMARK.md`).
 
 ## 1. What an adapter is
 
