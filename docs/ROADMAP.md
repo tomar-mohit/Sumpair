@@ -1,7 +1,7 @@
 # Roadmap
 
-> Status: Phase 0 in progress. Checkboxes reflect current implementation state; later phases
-> remain plans. Dates are intentionally omitted until Phase 0 starts.
+> Status: Phase 0 engine extraction implemented; Phase 1 remains a plan. Checkboxes reflect
+> current implementation state; later phases remain plans.
 
 ## Guiding rule
 
@@ -39,7 +39,9 @@ Deliverables:
 - Extract the pipeline into modules: `adapters/`, `normalize/`, `reconcile/`, `enrich/`, `export/`.
   Adapters, normalization, reconcile stages 1–6 (including date-window filtering), the canonical
   JSON/CSV export baseline, and the in-memory pipeline/CLI harness (`export.rs`, `filter.rs`,
-  `pipeline.rs`; D-024, D-025) have landed; enrichment and target mappings remain.
+  `pipeline.rs`; D-024, D-025), ordered user-rule enrichment (`enrich.rs`), session coverage-gap
+  checks (`coverage.rs`), and target export mappings (`targets.rs`; hledger, Firefly III,
+  Actual Budget; D-027) have landed.
 - Define the `SourceAdapter` interface and the normalized row schema.
 - **Fixture-builder tooling (priority):** a script that emits synthetic statement PDFs/CSVs from
   declarative row data, so fixtures for wrapped narrations, multi-page footers, and encrypted
@@ -82,6 +84,7 @@ Exit criteria:
 - [x] No secrets or personal identifiers anywhere in the repo (tracked-file scan; synthetic
       fixtures only; local prototype/artifacts never tracked).
 - [x] No storage dependency in Phase 0 (in-memory engine only).
+- [x] Target mappings implemented for hledger, Firefly III, and Actual Budget (D-027).
 
 Risks: over-fitting to the original two banks; premature abstraction; hand-crafted PDF fixtures
 scaling poorly without the fixture-builder.

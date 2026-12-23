@@ -2,10 +2,11 @@
 
 > Status: Phase 0. Core unit tests, fixture integration tests, reconciliation vector tests,
 > golden reconciliation fixtures, date-window filtering, the in-memory pipeline, canonical export,
-> and CLI integration tests exist (account identity, sign inference, integrity checks, row IDs,
-> generic CSV, HDFC/ICICI PDF extraction/parsing, dedupe, merge guards, reversals, own transfers,
-> settlements, JSON/CSV export); this doc defines how the full suite will grow. `extract.py` is a
-> prototype (D-011) and not the test target.
+> target mappings, and CLI integration tests exist (account identity, sign inference, integrity
+> checks, row IDs, generic CSV, HDFC/ICICI PDF extraction/parsing, dedupe, merge guards, reversals,
+> own transfers, settlements, JSON/CSV/hledger/Firefly/Actual export, ordered rule enrichment,
+> coverage-gap checks, CLI `--rules`/`--target-map`); this doc defines how the full suite will
+> grow. `extract.py` is a prototype (D-011) and not the test target.
 
 ## 1. Goals
 
@@ -90,6 +91,8 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
 - Re-running the same import is idempotent (no duplicates).
 - Deterministic output for identical inputs.
 - Sign-unknown rows are `warning` and absent from confirmed totals (D-022).
+- Target mappings never turn transfers or card settlements into income/expense, sign-unknown rows
+  stay pending review, and decimal targets never assume a currency exponent (D-027).
 - Committed-session union: the ledger contains only `committed` sessions, and cross-session
   re-import does not duplicate a row with the same `id` (D-021).
 - No raw filename or `account_key` appears in rows, evidence, logs, or exports (D-017, D-023).
@@ -118,7 +121,9 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
 - Reversal pairing and lone-reversal warning.
 - Own-transfer pairing (ref, amount+date) and unpaired warning, using `account_key` without a
   store.
-- Rule ordering / word-boundary matching.
+- Rule ordering / word-boundary matching (`core/src/enrich.rs` unit tests cover source/priority
+  order, first match, word boundaries, user-edit/category protection, invalid patterns, and the
+  `DATA_MODEL.md` §5 JSON shape; `pipeline_fixture` and CLI tests cover wiring/`--rules`).
 - Dedupe one-to-one semantics.
 - Merge guards (D-013/D-020): ref-conflict blocks `exact` when both sides have refs and none are
   equal; load-claim compares only cross-account/source opposite-sign rows; load-narration and
@@ -129,6 +134,10 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
 - Date window (D-025): inclusive bounds, open-ended windows, invalid/empty/inverted rejection,
   serde round-trip, out-of-window `filter:date_window` evidence, and pairing-before-filter
   (`core/src/filter.rs`, `core/tests/reconcile_vectors.rs`).
+- Target mappings (D-027): `core/tests/export_targets.rs` covers hledger balanced postings,
+  Firefly transaction groups/types/tags, Actual minor-unit transactions and `cleared` state,
+  account/category mappings, transfer/settlement isolation from income/expense, sign-unknown
+  pending flags, privacy exclusions, unknown-currency errors, option defaults, and determinism.
 
 ## 7. Integration tests
 
@@ -140,7 +149,9 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
 - Export round-trip (CSV/JSON) preserves provenance/evidence. Implemented baseline:
   `core/tests/export_ledger.rs` covers surviving-only projection/order, full-vs-ids JSON,
   account-key/ref/detail exclusions, JSON row round-trip, CSV header/evidence flattening, empty
-  exports, custom versions/file hashes, and reconcile -> export.
+  exports, custom versions/file hashes, and reconcile -> export. `core/tests/export_targets.rs`
+  covers hledger/Firefly/Actual mappings and privacy; `shells/cli/tests/cli.rs` covers
+  `--format` targets and `--target-map`.
 - **Top-up scenario (D-013):** wallet load + same-day equal-amount wallet payment across
   bank + wallet statements — load pairs as own transfer, payment stays spend, nothing merges
   into the top-up row (`RECONCILIATION.md` §16).
@@ -159,7 +170,8 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
   in-memory pipeline and CLI fail fast with an opaque input index and emit no ledger output.
 - **EMI warning:** card EMI + bank EMI in the same period produces a session warning, rows kept.
 - **Coverage:** missing statement month produces a session `coverage_gaps` warning; contiguous
-  imports produce none (`RECONCILIATION.md` §14).
+  imports produce none (`RECONCILIATION.md` §14; unit coverage in `core/src/coverage.rs`,
+  no-false-gap check on committed fixtures in `pipeline_fixture`).
 
 ## 8. Privacy & security tests
 

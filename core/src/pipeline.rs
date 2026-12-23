@@ -12,9 +12,11 @@ use sha2::{Digest, Sha256};
 use crate::account::AccountKeyDeriver;
 use crate::adapter::{AdapterError, AdapterInput, AdapterRegistry, FileFormat, ParseOptions};
 use crate::adapters::{GenericCsvAdapter, HdfcSavingsPdfAdapter, IciciSavingsPdfAdapter};
+use crate::coverage::{CoverageGap, StatementCoverage, check_coverage};
+use crate::enrich::{EnrichmentError, Rule, enrich};
 use crate::export::{ExportError, ExportOptions, export_csv_with, export_json_with};
 use crate::extract::{PdfExtractBackend, PdfExtractError, PdfTextExtractor};
-use crate::model::SourceKind;
+use crate::model::{Row, SourceKind};
 use crate::reconcile::{ReconcileConfig, ReconcileInput, ReconcileOutput, reconcile};
 
 /// One statement input: format, raw bytes, optional transient password, and non-sensitive labels.
@@ -35,6 +37,7 @@ pub struct PipelineOptions {
     pub session_id: String,
     pub account_keys: AccountKeyDeriver,
     pub reconcile: ReconcileConfig,
+    pub rules: Vec<Rule>,
 }
 
 impl PipelineOptions {
@@ -43,6 +46,7 @@ impl PipelineOptions {
             session_id: session_id.into(),
             account_keys,
             reconcile: ReconcileConfig::default(),
+            rules: Vec::new(),
         }
     }
 }
@@ -65,7 +69,9 @@ pub struct PipelineOutput {
     /// SHA-256 per opaque `source_file_id`, injected into full-provenance exports (D-023).
     pub source_file_hashes: BTreeMap<String, String>,
     pub inputs: Vec<PipelineInputSummary>,
-    /// Input warnings prefixed with their opaque source id.
+    /// Session-level missing statement periods per opaque account identity (`RECONCILIATION.md` §14).
+    pub coverage_gaps: Vec<CoverageGap>,
+    /// Input warnings prefixed with their opaque source id, plus session coverage warnings.
     pub warnings: Vec<String>,
 }
 
@@ -118,6 +124,7 @@ pub enum PipelineError {
         source_file_id: String,
         error: AdapterError,
     },
+    Enrichment(EnrichmentError),
 }
 
 impl fmt::Display for PipelineError {
@@ -150,6 +157,7 @@ impl fmt::Display for PipelineError {
                 source_file_id,
                 error,
             } => write!(formatter, "{source_file_id}: {error}"),
+            Self::Enrichment(error) => write!(formatter, "{error}"),
         }
     }
 }
@@ -159,6 +167,7 @@ impl std::error::Error for PipelineError {
         match self {
             Self::Extract { error, .. } => Some(error),
             Self::Adapter { error, .. } => Some(error),
+            Self::Enrichment(error) => Some(error),
             Self::InvalidUtf8 { .. } | Self::UnsupportedFormat { .. } | Self::NoAdapter { .. } => {
                 None
             }
@@ -180,6 +189,7 @@ pub fn run_pipeline(
     let mut source_file_hashes = BTreeMap::new();
     let mut summaries = Vec::with_capacity(inputs.len());
     let mut warnings = Vec::new();
+    let mut statement_coverage = Vec::new();
 
     for (index, input) in inputs.iter().enumerate() {
         let source_file_id = format!("input-{}", index + 1);
@@ -233,6 +243,19 @@ pub fn run_pipeline(
         for warning in &parsed.warnings {
             warnings.push(format!("{source_file_id}: {warning}"));
         }
+        if let Some(account_key) = parsed.rows.iter().find_map(|row| row.account_key.clone()) {
+            let period = parsed
+                .meta
+                .period
+                .clone()
+                .or_else(|| row_date_span(&parsed.rows));
+            if let Some(period) = period {
+                statement_coverage.push(StatementCoverage {
+                    account_key,
+                    period,
+                });
+            }
+        }
         summaries.push(PipelineInputSummary {
             source_file_id: source_file_id.clone(),
             source: parsed.source,
@@ -245,19 +268,29 @@ pub fn run_pipeline(
         rows.extend(parsed.rows);
     }
 
-    let reconciliation = reconcile(
+    let coverage = check_coverage(&statement_coverage);
+    warnings.extend(coverage.warnings);
+    let mut reconciliation = reconcile(
         ReconcileInput {
             rows,
             card_statements: Vec::new(),
         },
         &options.reconcile,
     );
+    enrich(&mut reconciliation.rows, &options.rules).map_err(PipelineError::Enrichment)?;
     Ok(PipelineOutput {
         reconciliation,
         source_file_hashes,
         inputs: summaries,
+        coverage_gaps: coverage.gaps,
         warnings,
     })
+}
+
+fn row_date_span(rows: &[Row]) -> Option<[String; 2]> {
+    let first = rows.iter().map(|row| row.date.as_str()).min()?;
+    let last = rows.iter().map(|row| row.date.as_str()).max()?;
+    Some([first.to_string(), last.to_string()])
 }
 
 fn builtin_registry() -> AdapterRegistry {

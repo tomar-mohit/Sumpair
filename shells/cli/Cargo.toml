@@ -15,7 +15,5 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
-sumpair-core = { path = "../../core" }
-
-[dev-dependencies]
 serde_json = { workspace = true }
+sumpair-core = { path = "../../core" }

@@ -109,6 +109,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Pure Rust stays selected: 1.41 MB raw / 535 KB gzip WASM vs PDFium 5.30 MB / 2.46 MB gzip +
     256 KB JS, avoiding a 7.9 MB native DLL, despite PDFium being ~1.26x faster on 600 rows.
   - Core builds for `wasm32-unknown-unknown` (target-scoped `getrandom` `js` feature).
+- Rule enrichment and session coverage checks (Phase 0):
+  - `core/src/enrich.rs`: ordered provider/category rules (user before community/builtin, higher
+    priority first, stable tie order) with case-insensitive word-boundary regex matching and
+    fail-loud pattern validation; first match fills non-empty `name` → `payee`, `label`, and
+    `category` (`category_source: rule`), never overwriting `edited` or `user`-categorized rows;
+    unmatched rows stay visible. `Rule`/`RuleMatch` serialize the `DATA_MODEL.md` §5 shape.
+  - `core/src/coverage.rs`: groups imported statement periods (or row date spans) by opaque
+    `account_key`, reports missing calendar months as session `coverage_gaps`
+    (`YYYY-MM-01/YYYY-MM-DD`) plus warnings without exposing `account_key`; accounts without a
+    key are skipped.
+  - `core/src/pipeline.rs`: applies enrichment after reconciliation and returns `coverage_gaps`;
+    `PipelineOptions`/`PipelineError` gain rules/enrichment handling.
+  - `shells/cli/`: `--rules <PATH>` loads a JSON array of rules (repeatable); malformed files
+    fail without leaking paths.
+- Target export mappings (Phase 0; D-027):
+  - `core/src/targets.rs`: `TargetFormat`/`TargetOptions` + `export_target_with` map surviving
+    rows in canonical `(date, id)` order to hledger (balanced two-posting journal per row),
+    Firefly III (bulk-API array of one-transaction groups), and Actual Budget (transactions with
+    integer minor-unit amounts, `imported_id`, and `cleared` state).
+  - Account/category mapping via `accounts`/`categories` plus default expense/income, transfer,
+    settlement, pending-review, and uncategorized names; unmapped accounts fall back to sanitized
+    `Assets:{source}:{account_label}`. No `account_key`, raw filenames, full numbers, or evidence
+    detail are emitted; provenance/evidence kind/rule/related ids are carried in tags/notes.
+  - `own_transfer` and `card_settlement` map to transfer/settlement accounts (`Equity:Transfers`,
+    `Equity:CardSettlements`), never income/expense; sign-unknown rows route to
+    `Equity:PendingReview` and pending metadata instead of defaulting to debit. Decimal targets use
+    explicit `currency_exponents` and fail loudly on unknown currencies; Actual keeps minor units.
+  - `core/tests/export_targets.rs` covers all three mappings, mappings/privacy, pending flags,
+    transfer/settlement isolation, unknown-currency errors, option defaults, and determinism;
+    `shells/cli/` adds `--format hledger|firefly|actual` and `--target-map <PATH>` with tests.
 - PDF extraction & statement adapters (Phase 0):
   - `extract`: core-owned `PdfTextExtractor` trait and pure-Rust `pdf-extract` backend with
     transient-password handling, password-required/invalid-password errors, and unsupported

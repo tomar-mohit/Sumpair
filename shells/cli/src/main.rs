@@ -5,10 +5,12 @@ use std::process::ExitCode;
 
 use sumpair_core::account::AccountKeyDeriver;
 use sumpair_core::adapter::FileFormat;
+use sumpair_core::enrich::Rule;
 use sumpair_core::export::{ExportOptions, ProvenanceLevel};
 use sumpair_core::filter::DateWindow;
 use sumpair_core::pipeline::{PipelineInput, PipelineOptions, run_pipeline};
 use sumpair_core::reconcile::ReconcileConfig;
+use sumpair_core::targets::{TargetFormat, TargetOptions, export_target_with};
 
 const HELP: &str = "\
 sumpair - local-first statement reconciliation
@@ -24,12 +26,14 @@ stdout (or --output). No network calls.
 Options:
   --from <YYYY-MM-DD>        Inclusive start of the ledger date window
   --to <YYYY-MM-DD>          Inclusive end of the ledger date window
-  --format <json|csv>        Export format (default: json)
+  --format <TARGET>          json | csv | hledger | firefly | actual (default: json)
   --provenance <full|ids>    JSON provenance level (default: full; CSV is lossy)
+  --target-map <PATH>        JSON object overriding target account/category mappings
   --output <PATH>            Write the export to PATH instead of stdout
   --account-label <LABEL>    Non-sensitive account label (default: \"Imported account\")
   --session-id <ID>          Session id recorded on rows (default: \"session-cli\")
   --own-name <NAME>          User-configured own-name fragment for transfer detection; repeatable
+  --rules <PATH>             JSON array of enrichment rules; repeatable
   --version, -V              Print CLI, engine, and schema versions
   --help, -h                 Show this help
 
@@ -41,23 +45,28 @@ the CLI yet. Raw filenames never appear in rows, evidence, or exports.
 enum OutputFormat {
     Json,
     Csv,
+    Hledger,
+    Firefly,
+    Actual,
 }
 
 struct CliArgs {
     date_window: Option<DateWindow>,
     format: OutputFormat,
     provenance: ProvenanceLevel,
+    target_map: Option<PathBuf>,
     output: Option<PathBuf>,
     account_label: String,
     session_id: String,
     own_names: Vec<String>,
+    rule_paths: Vec<PathBuf>,
     files: Vec<PathBuf>,
 }
 
 enum Action {
     Help,
     Version,
-    Run(CliArgs),
+    Run(Box<CliArgs>),
 }
 
 enum CliError {
@@ -127,6 +136,28 @@ fn run(args: impl Iterator<Item = OsString>) -> Result<(), CliError> {
         })
         .collect();
 
+    let mut rules = Vec::new();
+    for path in &args.rule_paths {
+        let bytes = std::fs::read(path).map_err(|error| {
+            CliError::Runtime(format!("cannot read rules file ({:?})", error.kind()))
+        })?;
+        let loaded_rules: Vec<Rule> = serde_json::from_slice(&bytes).map_err(|_| {
+            CliError::Runtime("rules file must be a JSON array of rule objects".into())
+        })?;
+        rules.extend(loaded_rules);
+    }
+
+    let target_options = match &args.target_map {
+        Some(path) => {
+            let bytes = std::fs::read(path).map_err(|error| {
+                CliError::Runtime(format!("cannot read target map ({:?})", error.kind()))
+            })?;
+            serde_json::from_slice(&bytes)
+                .map_err(|_| CliError::Runtime("target map must be a JSON object".into()))?
+        }
+        None => TargetOptions::default(),
+    };
+
     let salt = AccountKeyDeriver::generate_salt().map_err(|error| {
         CliError::Runtime(format!("cannot initialize account identity: {error}"))
     })?;
@@ -138,6 +169,7 @@ fn run(args: impl Iterator<Item = OsString>) -> Result<(), CliError> {
             date_window: args.date_window.clone(),
             ..ReconcileConfig::default()
         },
+        rules,
     };
     let output =
         run_pipeline(&inputs, &options).map_err(|error| CliError::Runtime(error.to_string()))?;
@@ -150,10 +182,32 @@ fn run(args: impl Iterator<Item = OsString>) -> Result<(), CliError> {
         ..ExportOptions::default()
     };
     let mut rendered = match args.format {
-        OutputFormat::Json => output.export_json_with(&export_options),
-        OutputFormat::Csv => output.export_csv_with(&export_options),
+        OutputFormat::Json => output
+            .export_json_with(&export_options)
+            .map_err(|error| error.to_string()),
+        OutputFormat::Csv => output
+            .export_csv_with(&export_options)
+            .map_err(|error| error.to_string()),
+        OutputFormat::Hledger => export_target_with(
+            TargetFormat::Hledger,
+            &output.reconciliation.rows,
+            &target_options,
+        )
+        .map_err(|error| error.to_string()),
+        OutputFormat::Firefly => export_target_with(
+            TargetFormat::Firefly,
+            &output.reconciliation.rows,
+            &target_options,
+        )
+        .map_err(|error| error.to_string()),
+        OutputFormat::Actual => export_target_with(
+            TargetFormat::Actual,
+            &output.reconciliation.rows,
+            &target_options,
+        )
+        .map_err(|error| error.to_string()),
     }
-    .map_err(|error| CliError::Runtime(error.to_string()))?;
+    .map_err(CliError::Runtime)?;
     if !rendered.ends_with('\n') {
         rendered.push('\n');
     }
@@ -184,10 +238,12 @@ fn parse_args(mut args: impl Iterator<Item = OsString>) -> Result<Action, CliErr
         date_window: None,
         format: OutputFormat::Json,
         provenance: ProvenanceLevel::Full,
+        target_map: None,
         output: None,
         account_label: "Imported account".into(),
         session_id: "session-cli".into(),
         own_names: Vec::new(),
+        rule_paths: Vec::new(),
         files: Vec::new(),
     };
     let mut from: Option<String> = None;
@@ -211,9 +267,14 @@ fn parse_args(mut args: impl Iterator<Item = OsString>) -> Result<Action, CliErr
                             parsed.format = match next_utf8(&mut all_args, "--format")?.as_str() {
                                 "json" => OutputFormat::Json,
                                 "csv" => OutputFormat::Csv,
+                                "hledger" => OutputFormat::Hledger,
+                                "firefly" | "firefly_iii" | "firefly-iii" => OutputFormat::Firefly,
+                                "actual" | "actual_budget" | "actual-budget" => {
+                                    OutputFormat::Actual
+                                }
                                 _ => {
                                     return Err(CliError::Usage(
-                                        "--format expects `json` or `csv`".into(),
+                                        "--format expects `json`, `csv`, `hledger`, `firefly`, or `actual`".into(),
                                     ));
                                 }
                             };
@@ -229,6 +290,13 @@ fn parse_args(mut args: impl Iterator<Item = OsString>) -> Result<Action, CliErr
                                         ));
                                     }
                                 };
+                        }
+                        "--target-map" => {
+                            let value = next_os(&mut all_args, "--target-map")?;
+                            if value.is_empty() {
+                                return Err(CliError::Usage("--target-map requires a path".into()));
+                            }
+                            parsed.target_map = Some(PathBuf::from(value));
                         }
                         "--output" => {
                             let value = next_os(&mut all_args, "--output")?;
@@ -255,6 +323,13 @@ fn parse_args(mut args: impl Iterator<Item = OsString>) -> Result<Action, CliErr
                                 "--own-name",
                             )?);
                         }
+                        "--rules" => {
+                            let value = next_os(&mut all_args, "--rules")?;
+                            if value.is_empty() {
+                                return Err(CliError::Usage("--rules requires a path".into()));
+                            }
+                            parsed.rule_paths.push(PathBuf::from(value));
+                        }
                         other => {
                             return Err(CliError::Usage(format!("unknown option: {other}")));
                         }
@@ -273,7 +348,7 @@ fn parse_args(mut args: impl Iterator<Item = OsString>) -> Result<Action, CliErr
         parsed.date_window =
             Some(DateWindow::new(from, to).map_err(|error| CliError::Usage(error.to_string()))?);
     }
-    Ok(Action::Run(parsed))
+    Ok(Action::Run(Box::new(parsed)))
 }
 
 fn next_os(args: &mut impl Iterator<Item = OsString>, flag: &str) -> Result<OsString, CliError> {

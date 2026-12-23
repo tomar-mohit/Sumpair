@@ -5,8 +5,9 @@
 > refer to the design, not final code. The Phase 0 baseline covers in-memory stages 1–6 (dedupe,
 > guarded wrapper merge, reversal drop, own-transfer pairing, settlement tiers from caller-supplied
 > card summaries, inclusive date-window filtering), stable sort, golden reconciliation fixtures
-> (`fixtures/reconcile/`), and marker sets in `ReconcileConfig`; stage 7 enrichment, coverage
-> checks, and broader per-source tuning remain to come (D-024, D-025).
+> (`fixtures/reconcile/`), marker sets in `ReconcileConfig`, stage 7 enrichment
+> (`core/src/enrich.rs`), and session coverage checks (`core/src/coverage.rs`); broader
+> per-source tuning remains to come (D-024, D-025).
 
 ## 1. Objective
 
@@ -280,6 +281,11 @@ Guards and failure modes:
 - Apply user rules first, ordered (specific above generic), word-boundary matching.
 - Suggestions (e.g. community catalogue) never overwrite user edits.
 - Unmatched merchants remain visible, not force-categorized.
+- Implemented in `core/src/enrich.rs`: rules are ordered user → community → builtin, higher
+  `priority` first, stable on ties; patterns are case-insensitive word-bounded regexes that must
+  compile (empty/invalid patterns fail the run). The first match fills non-empty `name` → `payee`,
+  `label`, and `category` (`category_source: rule`). Rows with `edited: true` or
+  `category_source: user` are never overwritten; other rows without a match stay untouched.
 
 ## 11. Invariants
 
@@ -339,6 +345,11 @@ gap is known.
   **session-level warning** and is listed in session stats as `coverage_gaps`
   (`DATA_MODEL.md` §3). Never silently assumed complete.
 - Runs after import, before review; it does not mutate rows — it annotates the session.
+- Implemented in `core/src/coverage.rs` and wired into the in-memory pipeline: statement periods
+  (falling back to row date spans when metadata has none) are grouped by opaque `account_key`;
+  uncovered calendar months between each account's earliest and latest period become
+  `coverage_gaps` entries (`YYYY-MM-01/YYYY-MM-DD`) plus session warnings that never include the
+  `account_key`. Accounts without an `account_key` (e.g. generic CSV) are skipped.
 - **Cumulative balance continuity across sessions** (closing balance of session N vs opening
   of session N+1) is **deferred** — it needs multi-session store semantics (Phase 2) first.
 - Per-statement integrity (opening ± Σrows = closing) remains the parser-level check

@@ -14,6 +14,7 @@ workspace = true
 csv = { workspace = true }
 getrandom = { workspace = true }
 pdf-extract = { workspace = true }
+regex = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }

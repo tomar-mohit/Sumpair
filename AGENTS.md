@@ -14,11 +14,12 @@ Guidance for coding agents working in this repo.
   salted account identity, sign inference/integrity checks, row IDs, adapter contract,
   `generic_csv` adapter, core-owned PDF extraction, `hdfc_savings_pdf`/`icici_savings_pdf`
   adapters, in-memory reconciliation stages 1–6 including inclusive date-window filtering in
-  `core/src/filter.rs`, canonical ledger export in `core/src/export.rs`, and the in-memory
-  orchestration pipeline in `core/src/pipeline.rs`) and `shells/cli/` (`sumpair`, a real CLI
-  harness over the pipeline with JSON/CSV output and date-window/own-name flags), plus the Python
-  `tools/fixture_builder/`. Enrichment, storage, coverage checks, and the Android project do not
-  exist yet.
+  `core/src/filter.rs`, canonical ledger export in `core/src/export.rs`, ordered enrichment in
+  `core/src/enrich.rs`, session coverage checks in `core/src/coverage.rs`, target mappings in
+  `core/src/targets.rs`, and the in-memory orchestration pipeline in `core/src/pipeline.rs`) and
+  `shells/cli/` (`sumpair`, a real CLI harness over the pipeline with JSON/CSV/hledger/Firefly/
+  Actual output, rules, target-map, and date-window/own-name flags), plus the Python
+  `tools/fixture_builder/`. Storage and the Android project do not exist yet.
 - `extract.py` is a **local prototype only**: a personal Python script used to validate the
   reconciliation pipeline on real statements. It is **not** the app and must **not** be ported
   as-is. It assumes personal data (own-name patterns, statement password from `.env`, personal
@@ -50,6 +51,10 @@ Guidance for coding agents working in this repo.
 - Export defaults and date-window/pipeline/CLI contracts are settled by D-024/D-025. Do not
   reorder date-window filtering before matching stages 1–5, remove `filter:date_window` evidence,
   or leak raw filenames/`account_key` into rows, warnings, errors, or exports.
+- Target export mappings are settled by D-027: transfers/settlements must never map to
+  income/expense, sign-unknown rows stay pending review (never defaulted to debit), decimal
+  targets must not assume a currency exponent, and no `account_key`/raw filename/evidence detail
+  may be emitted.
 - The Phase 0 PDF backend decision is D-026: keep pure-Rust `pdf-extract`/`lopdf` behind
   `PdfTextExtractor` unless a re-run of `docs/PDF_BACKEND_BENCHMARK.md` justifies swapping.
 - Phase 0 pipeline/CLI fails fast on input errors (execution is in-memory, no session store yet);

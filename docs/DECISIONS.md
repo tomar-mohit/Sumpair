@@ -669,6 +669,55 @@ benchmark before swapping.
 
 ---
 
+## D-027: Target export mappings (hledger, Firefly III, Actual Budget)
+
+**Status:** accepted (Phase 0)
+
+**Context:** D-024 settled the canonical CSV/JSON projection but left target mappings planned.
+Phase 0 needs deterministic, importable shapes that never reclassify a transfer or card
+settlement as income/expense, need no floats, and preserve the privacy and pending-review rules.
+
+**Decision:**
+- `core/src/targets.rs` maps surviving rows in the canonical `(date, id)` order through
+  `TargetFormat`/`TargetOptions` (`export_target_with`, plus per-target helpers). The CLI exposes
+  `--format hledger|firefly|actual` and `--target-map <PATH>` (a JSON `TargetOptions` object).
+- **Account/category mapping is explicit:** `accounts` maps `account_id` then `account_label` to
+  target accounts, falling back to `Assets:{source}:{account_label}` sanitized display text;
+  `categories` maps row categories. hledger uses mapped values as posting accounts (unmapped
+  known-sign rows use `Expenses:`/`Income:` prefixes, with configurable default accounts);
+  Firefly/Actual use mapped values as category names (fallback `Uncategorized`).
+- **hledger:** one balanced two-posting transaction per row. Outflows post `row.amount_minor`
+  to the source account and the opposite to `Expenses:*`; inflows post to `Income:*` and the
+  source account. `own_transfer` uses `Equity:Transfers`, `card_settlement` uses
+  `Equity:CardSettlements`, never income/expense.
+- **Firefly III:** bulk-API array of one-transaction groups (`withdrawal`/`deposit`/`transfer`),
+  decimal-string amounts formatted with `currency_exponents`, source/destination accounts,
+  category names, tags (provenance + evidence + pending flags), `external_id` row id, and notes.
+  Transfers/settlements emit type `transfer`; split grouping is deferred until split rows exist.
+- **Actual Budget:** transaction array with `account`, `date`, `payee`, `category`, `notes`,
+  integer minor-unit `amount`, `imported_id` row id, and `cleared`. Transfers, settlements, and
+  sign-unknown rows get a null category; pending rows have `cleared: false`.
+- **Sign-unknown rows fail closed:** `sign_inferred: false` rows route to
+  `pending_review_account` (`Equity:PendingReview`) in hledger/Firefly and carry
+  `pending-review:` + `sign-unknown:` metadata; Actual keeps the stored unsigned magnitude with a
+  null category, notes flags, and `cleared: false`. They are never defaulted to debit or folded
+  into confirmed income/expense. `unmatched`/`warning` rows with known signs keep their
+  expense/income mapping but are flagged pending review.
+- **No float assumptions:** decimal targets require a `currency_exponents` entry (defaults cover
+  common ISO exponents) and return `TargetError::UnknownCurrencyExponent` for unknown currencies.
+  Actual uses integer minor units directly.
+- **Privacy and provenance:** every target includes row id, session id, source, disposition,
+  engine/rule versions, and evidence kind/rule/related ids; none emit `account_key`, raw
+  filenames/paths, full account/card numbers, or evidence `detail`.
+
+**Consequences:** `docs/EXPORT.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/TESTING.md`,
+`README.md`, `AGENTS.md`, and `CHANGELOG.md` updated; tests in `core/tests/export_targets.rs` and
+`shells/cli/tests/cli.rs` cover mapping semantics, privacy exclusions, pending flags,
+transfer/settlement isolation, currency exponent failures, option defaults, and CLI formats/maps.
+OFX/QIF and Firefly split grouping remain later work.
+
+---
+
 ## ADR template
 
 ```markdown

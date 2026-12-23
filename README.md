@@ -2,8 +2,8 @@
 
 > Privacy-first, local-first reconciliation for bank, card, and wallet statements.
 >
-> Status: **pre-alpha, Phase 0** — design docs finalized; Rust engine scaffold, synthetic
-> fixture-builder, statement adapters, and reconciliation baseline started.
+> Status: **pre-alpha, Phase 0** — design docs finalized; Rust engine, synthetic fixture-builder,
+> statement adapters, reconciliation baseline, and target exports implemented.
 
 Import PDF/CSV statements from your banks, credit cards, and payment apps, reconcile the
 overlapping copies into **one truthful ledger**, and keep every byte on your own machine.
@@ -65,20 +65,29 @@ The design docs in [`docs/`](docs/) are finalized. Phase 0 has started:
 - `core/src/export.rs`: canonical ledger export of surviving rows — default full-provenance JSON
   (opt-in `ids` level) and lossy CSV, with sensitive-field exclusions, stable ordering, and
   round-trip/privacy tests (D-024; `core/tests/export_ledger.rs`).
+- `core/src/targets.rs`: target mappings for hledger (balanced two-posting journal), Firefly III
+  (bulk-API transaction groups), and Actual Budget (integer minor-unit transactions), with
+  explicit account/category mapping (`TargetOptions`/`--target-map`), pending-review flags, and
+  transfer/settlement isolation from income/expense (D-027; `core/tests/export_targets.rs`).
 - `core/src/pipeline.rs`: in-memory fixture pipeline over caller-supplied file bytes — adapter
-  detection, core PDF extraction, parsing, reconciliation/date-window filtering, and export with
-  recorded input SHA-256 hashes. `core/tests/pipeline_fixture.rs` covers all committed CSV/PDF
-  fixtures end to end, including inclusive window boundaries and privacy checks (D-025).
+  detection, core PDF extraction, parsing, reconciliation/date-window filtering, enrichment,
+  coverage checks, and export with recorded input SHA-256 hashes. `core/tests/pipeline_fixture.rs`
+  covers all committed CSV/PDF fixtures end to end, including inclusive window boundaries and
+  privacy checks (D-025).
 - `shells/cli/` (`sumpair`): reference CLI harness that runs the pipeline over local `.pdf`/`.csv`
-  files and writes JSON or CSV, with `--from`/`--to`, `--provenance`, `--own-name`, `--session-id`,
-  `--account-label`, and `--output` options (D-025; tested in `shells/cli/tests/cli.rs`). For a
-  synthetic fixture run:
+  files and writes JSON, CSV, hledger, Firefly III, or Actual Budget output, with
+  `--from`/`--to`, `--provenance`, `--own-name`, `--rules`, `--target-map`, `--session-id`,
+  `--account-label`, and `--output` options (D-025, D-027; tested in `shells/cli/tests/cli.rs`).
+  For a synthetic fixture run:
   `cargo run -p sumpair-cli -- --from 2026-06-02 --to 2026-06-11 fixtures/generic_csv/sample.csv fixtures/hdfc_savings/sample.pdf fixtures/icici_savings/sample.pdf`.
+- `core/src/enrich.rs`: ordered user provider/category rules (user rules first, higher priority
+  first, case-insensitive word-boundary regex, first match wins) that fill payee/label/category
+  without overwriting user edits; `core/src/coverage.rs` reports missing statement months per
+  opaque account identity as session `coverage_gaps` plus warnings (never naming `account_key`).
 - `tools/fixture_builder/`: deterministic synthetic PDF/CSV fixture generator driven by JSON
   specs in `fixtures/specs/` ([`tools/fixture_builder/README.md`](tools/fixture_builder/README.md)).
 
-The Android app, persistence, enrichment, coverage checks, and target export mappings have not
-started. A personal, local-only script (`extract.py`,
+The Android app and persistence have not started. A personal, local-only script (`extract.py`,
 not committed) was used to validate the idea on real statements; it is **not** the product and
 will not be ported as-is (D-011).
 

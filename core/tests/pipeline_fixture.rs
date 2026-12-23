@@ -60,6 +60,7 @@ fn pipeline_parses_reconciles_filters_and_exports_committed_fixtures() {
         session_id: "session-pipeline".into(),
         account_keys: AccountKeyDeriver::new([11u8; 32]),
         reconcile: ReconcileConfig::default(),
+        rules: Vec::new(),
     };
 
     let output = run_pipeline(&inputs, &options).unwrap();
@@ -106,6 +107,7 @@ fn pipeline_parses_reconciles_filters_and_exports_committed_fixtures() {
     );
     assert_eq!(output.warnings.len(), 1);
     assert!(output.warnings[0].starts_with("input-1: pairing_disabled:"));
+    assert!(output.coverage_gaps.is_empty());
 
     let expected_hashes = BTreeMap::from([
         ("input-1".to_string(), source_sha256(&csv)),
@@ -224,4 +226,65 @@ fn pipeline_parses_reconciles_filters_and_exports_committed_fixtures() {
     );
     let windowed_json: Value = serde_json::from_str(&windowed.export_json().unwrap()).unwrap();
     assert_eq!(windowed_json.as_array().unwrap().len(), 10);
+}
+
+#[test]
+fn pipeline_applies_enrichment_rules_to_surviving_rows_only() {
+    let csv = fixture("generic_csv/sample.csv");
+    let inputs = [PipelineInput {
+        format: FileFormat::Csv,
+        bytes: &csv,
+        password: None,
+        source_file_label: None,
+        account_label: "CSV account".into(),
+    }];
+    let rule: sumpair_core::enrich::Rule = serde_json::from_value(serde_json::json!({
+        "rule_id": "shop-rule",
+        "match": { "type": "regex", "pattern": "SYNTHETIC SHOP", "on": "description" },
+        "name": "Synthetic Shop",
+        "label": "Synthetic Shop",
+        "category": "Groceries",
+        "priority": 10,
+        "source": "user"
+    }))
+    .unwrap();
+    let options = PipelineOptions {
+        session_id: "session-enrich".into(),
+        account_keys: AccountKeyDeriver::new([12u8; 32]),
+        reconcile: ReconcileConfig {
+            date_window: Some(
+                DateWindow::new(Some("2026-06-01".into()), Some("2026-06-10".into())).unwrap(),
+            ),
+            ..ReconcileConfig::default()
+        },
+        rules: vec![rule],
+    };
+
+    let output = run_pipeline(&inputs, &options).unwrap();
+    let rows = &output.reconciliation.rows;
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].description, "SYNTHETIC SHOP, MARKET ROAD");
+    assert_eq!(rows[0].payee.as_deref(), Some("Synthetic Shop"));
+    assert_eq!(rows[0].label, "Synthetic Shop");
+    assert_eq!(rows[0].category, "Groceries");
+    assert_eq!(
+        rows[0].category_source,
+        sumpair_core::model::CategorySource::Rule
+    );
+    assert_eq!(rows[1].description, "SYNTHETIC SALARY");
+    assert_eq!(rows[1].label, "");
+    assert_eq!(
+        rows[1].category_source,
+        sumpair_core::model::CategorySource::None
+    );
+    let exported: Value = serde_json::from_str(&output.export_json().unwrap()).unwrap();
+    assert_eq!(exported[0]["category"], "Groceries");
+    assert_eq!(exported[1]["category"], "");
+
+    let mut invalid = options.clone();
+    invalid.rules[0].matcher.pattern = "(".into();
+    assert!(matches!(
+        run_pipeline(&inputs, &invalid),
+        Err(sumpair_core::pipeline::PipelineError::Enrichment(_))
+    ));
 }

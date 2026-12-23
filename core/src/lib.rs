@@ -6,6 +6,8 @@
 pub mod account;
 pub mod adapter;
 pub mod adapters;
+pub mod coverage;
+pub mod enrich;
 pub mod export;
 pub mod extract;
 pub mod filter;
@@ -15,6 +17,7 @@ pub mod money;
 pub mod normalize;
 pub mod pipeline;
 pub mod reconcile;
+pub mod targets;
 
 /// Engine version, recorded in evidence records.
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");

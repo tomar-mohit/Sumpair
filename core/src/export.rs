@@ -187,7 +187,7 @@ pub fn export_csv_with(rows: &[Row], options: &ExportOptions) -> Result<String, 
     String::from_utf8(bytes).map_err(|_| ExportError::Encoding)
 }
 
-fn exportable_rows(rows: &[Row]) -> Vec<&Row> {
+pub(crate) fn exportable_rows(rows: &[Row]) -> Vec<&Row> {
     let mut selected: Vec<&Row> = rows
         .iter()
         .filter(|row| row.disposition.is_surviving())

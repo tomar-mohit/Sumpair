@@ -97,13 +97,19 @@
   review: they annotate the session with missing statement periods and never mutate rows.
 - Each stage emits **evidence** and **warnings**; no silent drops.
 - Phase 0 stages 1–6 are in `core/src/reconcile.rs` (date window via `core/src/filter.rs`);
-  session-level coverage/enrichment modules have not landed yet.
+  stage 7 enrichment is in `core/src/enrich.rs`, and session-level coverage checks are in
+  `core/src/coverage.rs`.
 - Detailed spec: [`RECONCILIATION.md`](RECONCILIATION.md).
 
 ### 3.4 Enrich (`enrich/`)
 - Merchant normalization and provider/category mapping via user rules.
 - Local rules first; optional community catalogue later (Phase 4).
 - Never overwrites user edits; suggestions are separate fields.
+- Phase 0 implementation: `core/src/enrich.rs` compiles ordered rules (user before
+  community/builtin, priority descending, stable order) with case-insensitive word-boundary
+  regex matching/validation, fills `payee`/`label`/`category` (`category_source: rule`), skips
+  edited or `user`-categorized rows, and leaves unmatched rows untouched. The CLI loads rule
+  arrays via `--rules <PATH>`; malformed JSON or invalid patterns fail the run.
 
 ### 3.5 Storage / Sessions (`store/`)
 - Persist accounts, import sessions, rows, edits, and evidence.
@@ -116,15 +122,17 @@
 
 ### 3.6 Export (`export/`)
 - Canonical CSV and JSON (Phase 0 baseline in `core/src/export.rs`; D-024).
-- Import/export bridges: Actual Budget, Firefly III, hledger, generic OFX/QIF (later).
+- Import/export bridges: hledger, Firefly III, and Actual Budget mapped in `core/src/targets.rs`
+  (D-027); generic OFX/QIF later.
 - Always export provenance: source, match evidence, session id.
 - Canonical row shape, target mappings, and provenance levels: [`EXPORT.md`](EXPORT.md).
 
 ### 3.7 In-memory pipeline and CLI harness (Phase 0)
 - `core/src/pipeline.rs` (D-025) orchestrates caller-supplied file bytes in memory: built-in
   adapter detection, core-owned PDF extraction/UTF-8 CSV parsing, normalization, reconciliation
-  with optional inclusive date window, and canonical export. It assigns opaque `input-N`
-  `source_file_id`s in input order, records input SHA-256 hashes, and aggregates parse warnings.
+  with optional inclusive date window, rule enrichment, session coverage-gap checks, and
+  canonical export. It assigns opaque `input-N` `source_file_id`s in input order, records input
+  SHA-256 hashes, and aggregates parse/coverage warnings without naming `account_key`.
 - Input errors abort the in-memory run with an opaque input index; partial-failure session
   semantics are deferred until storage exists (D-021). The pipeline makes no network calls.
 - `shells/cli/` is a thin harness over the pipeline: file reading, argument parsing, transient
@@ -232,7 +240,7 @@ fixtures are the portable contract between implementations.
 - Storage backend: SQLite embedded (D-015); abstraction details TBD.
 - Sign inference fails closed (D-022); file provenance is hash-based (D-023).
 - Canonical export defaults (D-024); inclusive date-window filtering and the in-memory
-  pipeline/CLI harness (D-025).
+  pipeline/CLI harness (D-025); target mappings for hledger/Firefly III/Actual Budget (D-027).
 
 **Still open:**
 
@@ -255,8 +263,6 @@ fixtures are the portable contract between implementations.
   - Meaning of `source_status: failed | pending` in the ledger and across sources
     (`DATA_MODEL.md` §1).
   - Precision/recall ground truth and threshold (`VISION.md` §8, `TESTING.md` §5).
-  - Target mappings for hledger/Firefly III/Actual Budget (`EXPORT.md`; canonical JSON/CSV
-    defaults settled by D-024).
 
 ## Related docs
 

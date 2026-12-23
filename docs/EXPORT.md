@@ -1,9 +1,9 @@
 # Export
 
-> Status: Phase 0 baseline implemented (`core/src/export.rs`; D-024). Defines the canonical
-> ledger export contract; target mappings remain planned. The row itself is defined in
-> [`DATA_MODEL.md`](DATA_MODEL.md) §1; this doc is its projection and the rules for which rows
-> appear.
+> Status: Phase 0 baseline implemented (`core/src/export.rs`; D-024) and target mappings
+> implemented (`core/src/targets.rs`; D-027). Defines the canonical ledger export contract and
+> target mappings. The row itself is defined in [`DATA_MODEL.md`](DATA_MODEL.md) §1; this doc is
+> its projection and the rules for which rows appear.
 
 ## 1. Canonical ledger export
 
@@ -64,18 +64,57 @@ The engine stores **no** income/expense field; targets derive it at mapping time
   headline/confirmed total never includes an unreviewed sign guess or an ambiguous row.
   `own_transfer` and `card_settlement` are excluded from both income and expense totals.
 
-## 3. Target mappings (planned, not implemented)
+## 3. Target mappings
+
+Implemented in `core/src/targets.rs` (D-027):
 
 | Target | Shape | Notes |
 |---|---|---|
 | Canonical CSV / JSON | one row per surviving row | implemented baseline in `core/src/export.rs`; full provenance in JSON |
-| hledger | posting per row | transfer/settlement accounts must not land in expense/income |
-| Firefly III | transaction per row | split children -> split transactions; category mapping TBD |
-| Actual Budget | transaction per row | category/payee mapping TBD |
+| hledger | posting per row | implemented (`export_hledger`): balanced two-posting transaction per row; transfer/settlement accounts never land in expense/income |
+| Firefly III | transaction per row | implemented (`export_firefly`): array of one-transaction groups for the bulk API; transfers/settlements are `transfer` type; split grouping deferred until split rows exist (Phase 3) |
+| Actual Budget | transaction per row | implemented (`export_actual`): integer minor-unit `amount`, `imported_id` row id, `cleared` false for pending review; transfers/settlements have null category |
 | OFX / QIF | later | lossy; provenance cannot be represented |
 
-No target receives credentials or full account/card numbers. Target-specific account and category
-mapping is an open question; a wrong mapping that reclassifies a settlement as spend is a bug.
+No target receives credentials, full account/card numbers, `account_key`, raw filenames, or evidence
+`detail`. Target-specific account and category mapping is explicit in `TargetOptions` (or the CLI
+`--target-map` JSON); a wrong mapping that reclassifies a settlement as spend is a bug.
+
+### 3.1 Mapping rules
+
+- **Rows and order:** surviving rows only (`merged`/`dropped` excluded), in canonical
+  `(date, id)` order (`EXPORT.md` §2).
+- **Accounts:** `TargetOptions.accounts` is looked up by `account_id`, then `account_label`.
+  Unmapped rows fall back to `Assets:{source}:{account_label}` using sanitized display text;
+  `account_key`, raw filenames, and full account/card numbers are never used.
+- **Categories:** `TargetOptions.categories` maps the row's `category` string. For hledger the
+  mapped value is the posting account (supply full account names); unmapped known-sign rows use
+  `Expenses:{category}` / `Income:{category}`, and an empty category falls back to
+  `default_expense_account` (`Expenses:Uncategorized`) or `default_income_account`
+  (`Income:Uncategorized`). For Firefly/Actual the mapped value is the category name; an empty
+  category falls back to `uncategorized_category` (`Uncategorized`).
+- **Income / expense:** only known-sign rows (`sign_inferred: true`) with ordinary dispositions
+  map to expense (debit/outflow) or income (credit/inflow). Amounts remain integer minor units
+  internally; decimal targets format them using `TargetOptions.currency_exponents` (defaults to
+  common ISO exponents) and **fail loudly** with `TargetError::UnknownCurrencyExponent` rather
+  than assuming 100 for an unknown currency. Actual Budget keeps integer minor-unit amounts.
+- **Transfers:** `own_transfer` maps to `transfer_account` (`Equity:Transfers`) and never to an
+  expense/income account; Firefly emits type `transfer`; Actual gets a null category.
+- **Settlements:** `card_settlement` maps to `settlement_account` (`Equity:CardSettlements`), never
+  to expense/income; Firefly emits type `transfer`; Actual gets a null category.
+- **Sign-unknown and unresolved rows:** `sign_inferred: false` rows are routed to the
+  pending-review path (`pending_review_account`, default `Equity:PendingReview`) and tagged
+  `pending-review:` + `sign-unknown:`; they are never treated as confirmed income/expense or
+  defaulted to debit. `unmatched`/`warning` rows with a known sign keep their income/expense
+  mapping but carry `pending-review:` and export with Actual `cleared: false`.
+- **Provenance:** every target carries row `id`, `session_id`, `source`, `disposition`,
+  `engine_version`, `rule_version`, and evidence `kind`/`rule`/related ids (as tags/notes); no
+  evidence `detail`, raw filename, or `account_key` is emitted. Pending/sign-unknown flags are
+  also present.
+- **CLI:** `--format hledger|firefly|actual` selects a target; repeatable/optional
+  `--target-map <PATH>` loads a JSON object matching `TargetOptions` (`accounts`, `categories`,
+  target accounts/defaults, `currency_exponents`, versions). Malformed maps fail with exit code 1
+  without leaking the path.
 
 ## 4. Provenance levels
 
@@ -111,8 +150,12 @@ sensitive numbers beyond normalized refs needed for matching).
 - Export accounting matches §2 and never emits `merged`/`dropped` rows as independent rows.
 - `core/tests/export_ledger.rs` covers full/ids provenance, custom versions and file hashes,
   privacy exclusions, empty exports, and export after reconcile.
-- No target mapping turns `card_settlement` or `own_transfer` into income/expense (target
-  mappings remain planned).
+- `core/tests/export_targets.rs` covers hledger balanced postings, Firefly types/accounts/tags,
+  Actual minor-unit transactions, category/account mappings, transfer/settlement isolation from
+  income/expense, sign-unknown pending flags, privacy exclusions, unknown currency exponents,
+  option defaults, and missing rows. `shells/cli/tests/cli.rs` covers `--format` targets and
+  `--target-map`.
+- No target mapping turns `card_settlement` or `own_transfer` into income/expense.
 
 ## Related docs
 
