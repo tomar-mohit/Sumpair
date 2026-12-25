@@ -1,12 +1,16 @@
 # Architecture
 
-> Status: planning plus Phase 0 implementation. Target design; in-memory modules exist under
-> `core/` (rows/adapters, core PDF extraction, normalization, reconciliation stages 1–6 including
-> date-window filtering, canonical export, and the in-memory pipeline), and `shells/cli/` runs
-> the reference CLI over synthetic fixtures.
+> Status: planning plus Phase 0 implementation, Phase 1 foundation, and Phase 2 SQLite backend.
+> Target design; core modules exist under `core/` (rows/adapters, core PDF extraction,
+> normalization, reconciliation stages 1–6 including date-window filtering, canonical export,
+> the in-memory pipeline, the session `Store` contract with `MemoryStore` and feature-gated
+> `SqliteStore` with migrations, and orchestration `Service`), `shells/cli/` runs the reference
+> CLI over synthetic fixtures, and `ffi/` (`sumpair-ffi`) exposes the versioned JSON-over-C ABI
+> (D-028, D-029).
 >
-> Current reality: only the CLI shell exists. Android/iOS/WASM UI code and persistence do not;
-> the reference prototype (`extract.py`) is local-only and not committed (see D-011).
+> Current reality: only the CLI shell exists as a user-facing shell and it is still single-run
+> in-memory. Android/iOS/WASM UI code and shell wiring to SQLite do not; the reference prototype
+> (`extract.py`) is local-only and not committed (see D-011).
 
 ## 1. Architectural principles
 
@@ -44,7 +48,8 @@
    +-----v------+           +------v------+
    |  Fixtures  |           |  Session    |
    |  (tests)   |           |  store      |
-   +------------+           | (SQLite/TBD)|
+   +------------+           | (Memory now)|
+                            | (SQLite opt)|
                             +-------------+
                                    |
                               +----v----+
@@ -118,7 +123,15 @@
   survive re-runs (see `DATA_MODEL.md` §3).
 - The ledger is the union of `committed` sessions, deduped across sessions by stable id; sessions
   stay reviewable/undoable as batches (D-021, `DATA_MODEL.md` §3.1).
-- Candidate backend: SQLite (embedded). Exact choice TBD (D-015).
+- Phase 1 foundation (`core/src/store.rs`, D-028): object-safe fallible `Store: Send` trait plus
+  in-memory `MemoryStore`; session lifecycle transitions, commit-order ledger union, append-only
+  edits overlaid by row id, orphaned-edit surfacing, account/rule storage, and install-salt
+  injection. Rows/service views omit `account_key` and raw filenames.
+- Phase 2 SQLite backend (`core/src/sqlite_store.rs`, D-029): opt-in `sqlite` feature with
+  `SqliteStore::open`/`open_in_memory`, transactional versioned migrations, and schema parity
+  for sessions/rows/edits/accounts/keys/rules/salt/commit order.  Default and WASM builds stay
+  pure-Rust without SQLite. Encryption/at-rest protection (D-014) and D-021 occurrence/balance
+  semantics remain open, and no shell opens SQLite yet.
 
 ### 3.6 Export (`export/`)
 - Canonical CSV and JSON (Phase 0 baseline in `core/src/export.rs`; D-024).
@@ -127,7 +140,26 @@
 - Always export provenance: source, match evidence, session id.
 - Canonical row shape, target mappings, and provenance levels: [`EXPORT.md`](EXPORT.md).
 
-### 3.7 In-memory pipeline and CLI harness (Phase 0)
+### 3.7 Session service and FFI boundary (Phase 1 foundation; D-028)
+- `core/src/service.rs`: `Service` coordinates the existing pipeline with the `Store` for import,
+  session lifecycle, edits, accounts/rules, ledger queries, and ledger export. Service views are
+  privacy-safe: `SessionView`/`SessionSummary` redact `account_key`, and coverage gaps resolve to
+  `account_id`/display label only. `ExportLedgerRequest`/`LedgerExportFormat` cover canonical
+  JSON/CSV and hledger/Firefly/Actual output; exports resolve per-session input hashes first
+  (`ExportOptions.source_file_hashes_by_session`) and use the latest committed session versions.
+- `ffi/` (`sumpair-ffi`): versioned JSON-over-C ABI (`ffi/include/sumpair_ffi.h`,
+  `sumpair_ffi_api_version` = 1, `sumpair_ffi_new`/`free`/`call`/`string_free`). Requests use
+  `{"op":"<name>", ...}`; responses use `{"ok":true,"result":...}` or
+  `{"ok":false,"error":{"code","message"}}`. File bytes and transient PDF passwords are
+  base64/JSON inputs; the handle serializes an `Engine` under a mutex and calls are panic-safe.
+  Ops cover import, session queries/lifecycle, edits, ledger, accounts/rules, and export.
+  Account-key derivation/binding/listing is deliberately not exposed until a confirmation flow is
+  designed. No UniFFI dependency in Phase 1.
+- Explicit unsafe scope: `unsafe_code = "forbid"` remains for core/CLI; only `sumpair-ffi` owns
+  its C ABI `unsafe` with `unsafe_op_in_unsafe_fn = "deny"`. SQLite backend failures map to
+  `StoreError::Storage` and the FFI `storage_error` code without exposing stored secrets.
+
+### 3.8 In-memory pipeline and CLI harness (Phase 0)
 - `core/src/pipeline.rs` (D-025) orchestrates caller-supplied file bytes in memory: built-in
   adapter detection, core-owned PDF extraction/UTF-8 CSV parsing, normalization, reconciliation
   with optional inclusive date window, rule enrichment, session coverage-gap checks, and
@@ -169,10 +201,11 @@ only. See `RECONCILIATION.md`.
 Structure (see D-012): **one core engine, thin shells over it** — CLI first (reference wrapper
 + test harness), Android as the first user-facing shell, iOS later via FFI, WASM/desktop later.
 Engine language: **Rust single core** (D-006 accepted). Layout (workspace scaffold started in
-Phase 0 with `core/` and `shells/cli/`):
+Phase 0 with `core/` and `shells/cli/`; `ffi/` added in the Phase 1 foundation, D-028):
 
 ```
 core/                 engine library + schemas + fixtures contract
+ffi/                  JSON-over-C ABI crate (`sumpair-ffi`) + C header/tests
 shells/cli/           reference CLI wrapper
 shells/android/       first user-facing shell (Kotlin/Compose)
 shells/ios/           later (Swift/Obj-C via FFI)
@@ -183,14 +216,16 @@ docs/                 this design set
 
 **Technology decisions:**
 - **Core:** Rust, compiled to a static library with a stable C/FFI boundary. Kotlin (Android via
-  JNI/UniFFI), Swift/Obj-C (iOS via FFI), and WASM shells call into the same core. The core is
-  pure logic: integer minor units, deterministic IDs, evidence, no floats. **PDF text extraction
+  JNI over the JSON-over-C ABI), Swift/Obj-C (iOS via FFI), and WASM shells call into the same
+  core; UniFFI is not adopted in the Phase 1 foundation (D-028). The core is pure logic: integer
+  minor units, deterministic IDs, evidence, no floats. **PDF text extraction
   is part of the core** behind an internal trait (D-018): shells pass file bytes + a transient
   password and never extract text themselves. This keeps one deterministic extraction path across
   platforms; the backend (candidate: PDFium bindings) remains swappable.
-- **Storage:** deferred to Phase 2. SQLite embedded behind an abstraction (D-015). Phase 0 engine
-  runs in-memory only; no `store/` module yet. The row/session schema (`DATA_MODEL.md`) is fixed
-  now so the store can land later without migration churn.
+- **Storage:** SQLite embedded behind the `Store` trait (D-015). The Phase 1 `MemoryStore` and
+  `Service` (D-028) are joined by a feature-gated `SqliteStore` with versioned migrations
+  (D-029); SQLite is not yet wired into shells/FFI. At-rest encryption/encrypted backup (D-014)
+  and D-021 occurrence/balance semantics remain before Phase 2 ships.
 - **Why not Python/TS:** a Python core would require a rewrite for iOS and is not pursued; a
   TS/WASM-first core weakens the desktop/Android story and PDF perf in-browser.
 
@@ -237,7 +272,8 @@ fixtures are the portable contract between implementations.
   after the Phase 0 benchmark (D-026, [`PDF_BACKEND_BENCHMARK.md`](PDF_BACKEND_BENCHMARK.md)).
 - Account identity: local salted `account_key` (D-017).
 - Merge guards and reserves (D-013, D-020); settlement tiers (D-019).
-- Storage backend: SQLite embedded (D-015); abstraction details TBD.
+- Storage backend: SQLite embedded behind `Store` (D-015, D-029); `MemoryStore` remains the
+  default/test backend and SQLite is opt-in until a shell opens it.
 - Sign inference fails closed (D-022); file provenance is hash-based (D-023).
 - Canonical export defaults (D-024); inclusive date-window filtering and the in-memory
   pipeline/CLI harness (D-025); target mappings for hledger/Firefly III/Actual Budget (D-027).

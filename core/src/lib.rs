@@ -17,6 +17,10 @@ pub mod money;
 pub mod normalize;
 pub mod pipeline;
 pub mod reconcile;
+pub mod service;
+#[cfg(feature = "sqlite")]
+pub mod sqlite_store;
+pub mod store;
 pub mod targets;
 
 /// Engine version, recorded in evidence records.

@@ -1,0 +1,24 @@
+[package]
+name = "sumpair-ffi"
+description = "JSON-over-C FFI boundary for the Sumpair core (shell-facing, offline)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[lints.rust]
+# Intentionally not inheriting workspace `unsafe_code = "forbid"`: this crate owns the C ABI.
+unsafe_op_in_unsafe_fn = "deny"
+
+[dependencies]
+base64 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sumpair-core = { path = "../core" }
+
+[dev-dependencies]
+sha2 = { workspace = true }

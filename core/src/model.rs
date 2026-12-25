@@ -241,8 +241,9 @@ pub struct Row {
     pub source_file_label: Option<String>,
     pub adapter: String,
     /// Opaque per-install salted hash (D-017); `None` when the source gave no identifier
-    /// (pairing disabled, fall back to `account_label` with a warning). Never exported.
-    #[serde(default)]
+    /// (pairing disabled, fall back to `account_label` with a warning). Never exported; omitted
+    /// from serialized JSON when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account_key: Option<String>,
     pub account_id: Option<String>,
     pub account_label: String,

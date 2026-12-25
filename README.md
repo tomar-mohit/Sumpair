@@ -2,8 +2,10 @@
 
 > Privacy-first, local-first reconciliation for bank, card, and wallet statements.
 >
-> Status: **pre-alpha, Phase 0** — design docs finalized; Rust engine, synthetic fixture-builder,
-> statement adapters, reconciliation baseline, and target exports implemented.
+> Status: **pre-alpha, Phase 0 complete + Phase 1 foundation + SQLite backend** — design docs
+> finalized; Rust engine, synthetic fixture-builder, statement adapters, reconciliation baseline,
+> target exports, in-memory session store/service, JSON-over-C FFI, and an opt-in SQLite store
+> backend with migrations implemented.
 
 Import PDF/CSV statements from your banks, credit cards, and payment apps, reconcile the
 overlapping copies into **one truthful ledger**, and keep every byte on your own machine.
@@ -46,9 +48,10 @@ See [`docs/VISION.md`](docs/VISION.md) for the problem statement and evidence of
 - Not a "connect your bank with your password" service.
 - Not financial advice.
 
-## Current state: pre-alpha (Phase 0)
+## Current state: pre-alpha (Phase 0 complete, Phase 1 foundation + SQLite backend)
 
-The design docs in [`docs/`](docs/) are finalized. Phase 0 has started:
+The design docs in [`docs/`](docs/) are finalized. Phase 0 is implemented; the Phase 1
+foundation (D-028) and Phase 2 SQLite persistence backend (D-029) add:
 
 - `core/` (`sumpair-core`): in-memory Rust engine — normalized row/evidence wire model
   ([`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) §1–§2), salted `account_key` identity (D-017),
@@ -84,10 +87,26 @@ The design docs in [`docs/`](docs/) are finalized. Phase 0 has started:
   first, case-insensitive word-boundary regex, first match wins) that fill payee/label/category
   without overwriting user edits; `core/src/coverage.rs` reports missing statement months per
   opaque account identity as session `coverage_gaps` plus warnings (never naming `account_key`).
+- `core/src/store.rs` + `core/src/service.rs`: `Store` trait with an in-memory `MemoryStore`
+  and `Service` orchestration for import, session lifecycle/edits, accounts/rules, commit-order
+  ledger union, privacy-safe session views, and committed-ledger export across
+  JSON/CSV/hledger/Firefly/Actual (D-028; `core/tests/store_sessions.rs`,
+  `core/tests/service_import.rs`).
+- `core/src/sqlite_store.rs` (opt-in `sqlite` feature): local SQLite persistence with versioned
+  migrations, reopen survival for sessions/rows/edits/accounts/rules/salt, and the same
+  lifecycle/ledger contract as the in-memory store. It is not yet wired into the CLI/FFI/Android
+  shell (D-029; `core/tests/sqlite_store.rs`; run `cargo test -p sumpair-core --features sqlite`).
+- `ffi/` (`sumpair-ffi`): versioned JSON-over-C ABI with a C header
+  (`ffi/include/sumpair_ffi.h`) and panic-safe handle calls; ops mirror the service for import,
+  sessions, edits, ledger, accounts/rules, and export. Account-key binding is intentionally not
+  exposed yet; no UniFFI dependency (D-028; `ffi/tests/ffi_boundary.rs`).
 - `tools/fixture_builder/`: deterministic synthetic PDF/CSV fixture generator driven by JSON
   specs in `fixtures/specs/` ([`tools/fixture_builder/README.md`](tools/fixture_builder/README.md)).
 
-The Android app and persistence have not started. A personal, local-only script (`extract.py`,
+The Android app has not started; SQLite persistence exists as a backend but is not yet wired
+into a user-facing shell. Next milestones: wire persistence into a shell (Android first; also
+resolve D-021 cross-session occurrence/balance semantics), add the UI review/export flow, and
+settle encrypted backup/at-rest protection (D-014). A personal, local-only script (`extract.py`,
 not committed) was used to validate the idea on real statements; it is **not** the product and
 will not be ported as-is (D-011).
 

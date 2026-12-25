@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::model::{
     CategorySource, Confidence, Disposition, Evidence, EvidenceKind, EvidenceRule, Minor, Row,
@@ -16,7 +16,8 @@ use crate::model::{
 use crate::{ENGINE_VERSION, RULE_VERSION};
 
 /// Detail level for canonical JSON exports (`EXPORT.md` §4).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ProvenanceLevel {
     /// Minimum ledger fields plus evidence kind, rule, confidence, and related row ids.
     Ids,
@@ -34,6 +35,10 @@ pub struct ExportOptions {
     pub engine_version: String,
     pub rule_version: String,
     pub source_file_hashes: BTreeMap<String, String>,
+    /// Per-session input hashes keyed by `session_id` then `source_file_id`. A cross-session
+    /// ledger union can contain `input-N` ids from several sessions; this map disambiguates them
+    /// and takes precedence over `source_file_hashes` for matching sessions.
+    pub source_file_hashes_by_session: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 impl Default for ExportOptions {
@@ -43,6 +48,7 @@ impl Default for ExportOptions {
             engine_version: ENGINE_VERSION.to_string(),
             rule_version: RULE_VERSION.to_string(),
             source_file_hashes: BTreeMap::new(),
+            source_file_hashes_by_session: BTreeMap::new(),
         }
     }
 }
@@ -236,8 +242,18 @@ fn ids_json_row<'a, 'b>(row: &'a Row, options: &'b ExportOptions) -> IdsJsonRow<
     }
 }
 
+fn input_hash<'a>(row: &Row, options: &'a ExportOptions) -> Option<&'a str> {
+    options
+        .source_file_hashes_by_session
+        .get(&row.session_id)
+        .and_then(|hashes| hashes.get(&row.source_file_id))
+        .or_else(|| options.source_file_hashes.get(&row.source_file_id))
+        .map(String::as_str)
+}
+
 fn full_json_row<'a, 'b>(row: &'a Row, options: &'b ExportOptions) -> FullJsonRow<'a, 'b> {
     FullJsonRow {
+        source_file_sha256: input_hash(row, options),
         id: &row.id,
         schema_version: row.schema_version,
         session_id: &row.session_id,
@@ -252,10 +268,6 @@ fn full_json_row<'a, 'b>(row: &'a Row, options: &'b ExportOptions) -> FullJsonRo
         source_kind: row.source_kind,
         source_file_id: &row.source_file_id,
         source_file_label: row.source_file_label.as_deref(),
-        source_file_sha256: options
-            .source_file_hashes
-            .get(&row.source_file_id)
-            .map(String::as_str),
         adapter: &row.adapter,
         account_id: row.account_id.as_deref(),
         account_label: &row.account_label,

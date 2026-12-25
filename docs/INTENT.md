@@ -55,5 +55,7 @@ use.
 - `docs/DECISIONS.md` — D-001 (license), D-002 (local-first), D-003 (AA parked), D-006 (shell),
   D-011 (prototype), D-012 (core+shells), D-013/D-020 (merge guards), D-015 (storage),
   D-016 (extract.py scrub), D-017 (account identity), D-018 (PDF extraction), D-019 (settlement),
-  D-021 (ledger across sessions), D-022 (fail-closed sign), D-023 (file provenance).
-- `docs/ROADMAP.md` — phases; Phase 0 is engine on fixtures only.
+  D-021 (ledger across sessions), D-022 (fail-closed sign), D-023 (file provenance),
+  D-028 (Phase 1 Store/Service/FFI foundation), D-029 (SQLite backend + migrations).
+- `docs/ROADMAP.md` — phases and current implementation snapshot; Phase 0 is complete, the
+  Phase 1 foundation and Phase 2 SQLite backend are started, and the Android MVP is next.

@@ -1,7 +1,9 @@
 # Roadmap
 
-> Status: Phase 0 engine extraction implemented; Phase 1 remains a plan. Checkboxes reflect
-> current implementation state; later phases remain plans.
+> Status: Phase 0 engine extraction implemented; Phase 1 foundation started (store abstraction,
+> session service, JSON-over-C FFI; D-028) and the Phase 2 SQLite backend/migrations landed
+> (D-029). The Android MVP, shell persistence wiring, and remaining Phase 2 semantics remain
+> plans. Checkboxes reflect current implementation state; later phases remain plans.
 
 ## Guiding rule
 
@@ -19,6 +21,32 @@ count, charts, AI, and integrations.
 | 4 | Community | Opt-in merchant catalogue (privacy-preserving) |
 | 5 | Insight | Budgets, recurring, habits, optional local/BYO-key AI |
 | 6 | Integrations (parked) | Partner-mediated AA/bank feeds only if privacy holds |
+
+## Implementation snapshot (through D-029)
+
+**Done now:**
+- Phase 0 engine: adapters (generic CSV, HDFC/ICICI savings PDFs), core PDF extraction,
+  normalization/sign/integrity, reconcile stages 1-6 with golden fixtures, ordered rule
+  enrichment, coverage-gap checks, canonical JSON/CSV export, hledger/Firefly/Actual targets,
+  in-memory pipeline, and the reference CLI harness.
+- Phase 1 foundation: `Store` trait + `MemoryStore` (D-028), `Service` import/session/edits/
+  accounts/rules/ledger/export orchestration, privacy-safe views, and the JSON-over-C FFI crate
+  with C header and boundary tests.
+- Phase 2 backend start: feature-gated SQLite `SqliteStore` with transactional versioned
+  migrations, reopen persistence, and contract parity with `MemoryStore` (D-029). Default/WASM
+  builds exclude SQLite.
+
+**Next up:**
+- Wire persistence into a shell (FFI/CLI first, then Android UI) so a non-developer can import,
+  review/edit, commit/undo, and export across restarts.
+- Build the Android/Compose review-and-export flow over the existing FFI ops.
+- Resolve D-021 `occurrence`/superset-import and cumulative balance-continuity semantics before
+  calling Phase 2 persistence shippable; settle at-rest protection and encrypted backup (D-014).
+
+**Not yet started/landed:**
+- Android/iOS/WASM/desktop shells, SQLite wiring in FFI/CLI, partial-failure sessions, at-rest
+  encryption, encrypted backup, rules/accounts UI, OCR for scanned PDFs, and Phase 2+ catalogue
+  breadth.
 
 ---
 
@@ -57,8 +85,10 @@ Deliverables:
   Implemented for the Phase 0 reconciliation baseline in `fixtures/reconcile/` with 13 reviewed
   scenarios (`core/tests/reconcile_golden.rs`).
 - Document the algorithm in `RECONCILIATION.md` (done at spec level).
-- **Storage deferred (D-015):** SQLite embedded behind an abstraction, Phase 2. Phase 0 engine
-  runs in-memory only; no `store/` module.
+- **Storage (D-015):** SQLite embedded behind the `Store` abstraction, Phase 2. Phase 0 ran
+  in-memory only; the Phase 1 foundation added `Store` + `MemoryStore` (D-028), and the Phase 2
+  SQLite backend/migrations are behind the opt-in `sqlite` feature (D-029). No shell opens it
+  yet.
 - **Account identity (D-017):** local salted `account_key` so pairing/coverage work without a
   store; never exported.
 - **PDF extraction ownership (D-018):** core-owned extraction trait; Phase 0 benchmark keeps
@@ -97,9 +127,12 @@ scaling poorly without the fixture-builder.
 
 Deliverables:
 
-- Local UI: **Android app (Kotlin/Compose)** as the first user-facing shell (D-006). The CLI
-  exists from Phase 0 as the reference wrapper/test harness; browser WASM and Tauri desktop are
-  later shells, not Phase 1 deliverables.
+- [x] Foundation slice (D-028): `Store` trait + in-memory `MemoryStore`, `Service` session
+      lifecycle/edits/accounts/rules/committed ledger/export, and versioned JSON-over-C FFI
+      (`ffi/`, C header, boundary tests).
+- [ ] Local UI: **Android app (Kotlin/Compose)** as the first user-facing shell (D-006). The CLI
+      exists from Phase 0 as the reference wrapper/test harness; browser WASM and Tauri desktop
+      are later shells, not Phase 1 deliverables.
 - Drag-and-drop import with automatic source detection.
 - Reconciliation across **2–3 banks + 1 wrapper**.
 - Review table: edit merchant/category, confirm/dismiss matches, see evidence.
@@ -121,6 +154,9 @@ Risks: PDF layout variance; password-protected PDFs; large-file memory.
 
 **Goal:** Make the catalogue useful and the workflow repeatable.
 
+**Status:** started — SQLite backend/migrations landed (D-029); shell wiring, D-021 semantics,
+encrypted backup, and catalogue breadth remain planned.
+
 Deliverables:
 
 - Community adapter model: fixtures + parser per bank/format, versioned.
@@ -128,7 +164,10 @@ Deliverables:
 - Credit-card statements (annual + monthly layouts).
 - Overlapping-export de-duplication generalized beyond CRED.
 - Manual entries and cash.
-- Local persistence (SQLite) and **import sessions**: each import is a reviewable batch.
+- [x] SQLite store backend + versioned migrations behind `Store` (D-029); default/WASM builds
+      exclude it via the opt-in `sqlite` feature.
+- [ ] Shell wiring for local persistence and **import sessions**: each import is a reviewable
+      batch (CLI/FFI/Android do not open SQLite yet).
 - **Cross-session ledger** (D-021): settle `occurrence`/superset-import semantics and cumulative
   balance continuity; default export includes committed sessions only.
 - **Encrypted full-store backup export** (D-014): format/KDF settled before this phase ships;

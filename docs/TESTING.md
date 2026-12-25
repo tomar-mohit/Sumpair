@@ -1,12 +1,15 @@
 # Testing Strategy
 
-> Status: Phase 0. Core unit tests, fixture integration tests, reconciliation vector tests,
-> golden reconciliation fixtures, date-window filtering, the in-memory pipeline, canonical export,
-> target mappings, and CLI integration tests exist (account identity, sign inference, integrity
-> checks, row IDs, generic CSV, HDFC/ICICI PDF extraction/parsing, dedupe, merge guards, reversals,
-> own transfers, settlements, JSON/CSV/hledger/Firefly/Actual export, ordered rule enrichment,
-> coverage-gap checks, CLI `--rules`/`--target-map`); this doc defines how the full suite will
-> grow. `extract.py` is a prototype (D-011) and not the test target.
+> Status: Phase 0 complete plus Phase 1 foundation and Phase 2 SQLite backend. Core unit tests,
+> fixture integration tests, reconciliation vector tests, golden reconciliation fixtures,
+> date-window filtering, the in-memory pipeline, canonical export, target mappings, CLI
+> integration tests, store/service/FFI boundary tests, and SQLite persistence/migration tests
+> exist (account identity, sign inference, integrity checks, row IDs, generic CSV, HDFC/ICICI PDF
+> extraction/parsing, dedupe, merge guards, reversals, own transfers, settlements,
+> JSON/CSV/hledger/Firefly/Actual export, ordered rule enrichment, coverage-gap checks, CLI
+> `--rules`/`--target-map`, in-memory session lifecycle/ledger/edits, privacy-safe service views,
+> JSON-over-C envelope/C ABI, SQLite reopen survival and migrations); this doc defines how the
+> full suite will grow. `extract.py` is a prototype (D-011) and not the test target.
 
 ## 1. Goals
 
@@ -138,6 +141,19 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
   Firefly transaction groups/types/tags, Actual minor-unit transactions and `cleared` state,
   account/category mappings, transfer/settlement isolation from income/expense, sign-unknown
   pending flags, privacy exclusions, unknown-currency errors, option defaults, and determinism.
+- Store/service foundation (D-028): `core/tests/store_sessions.rs` covers lifecycle transitions
+  and invalid/empty/duplicate validation, commit-order ledger union with in-place dedupe, edits
+  overlay/orphan surfacing/re-import re-application, account-key linking/salt redaction, and
+  rules; `core/tests/service_import.rs` covers import/redaction/rejections, stored rules,
+  committed-only ledger export across formats with per-session hashes, and coverage-gap mapping
+  without keys. FFI boundary tests (`ffi/tests/ffi_boundary.rs`) cover envelope success/errors,
+  sanitized messages, C ABI ownership/round-trips, and null/invalid inputs.
+- SQLite backend (D-029): `core/tests/sqlite_store.rs` (run with
+  `cargo test -p sumpair-core --features sqlite`) covers close/reopen persistence of salt,
+  accounts/keys, rules, sessions/inputs/stats/warnings/gaps, committed order, edits, and ledger
+  rows; contract parity for validation/lifecycle/commit-order dedupe/orphan edits/key conflicts;
+  and transactional migration version recording/idempotence. `StoreError::Storage` carries
+  sanitized backend messages and maps to FFI `storage_error`.
 
 ## 7. Integration tests
 
@@ -163,11 +179,13 @@ Generate variation and assert invariants from `RECONCILIATION.md` §11:
   by the settlement-target marker are not claimed by ref-less wrapper rows.
 - **Settlement (D-019):** partial/multi-cycle payment keeps all card rows `posted`; multiple
   cards with the same total stays ambiguous + `warning`; no card statement → kept + `warning`.
-- **Cross-session ledger (D-021):** only committed sessions export; re-import updates in place;
-  undo restores the previous committed set.
-- **Partial failure (deferred to sessions, Phase 2):** once storage exists, an unreadable input
-  should be recorded with a warning and not silently omit the rest of the session. Phase 0's
-  in-memory pipeline and CLI fail fast with an opaque input index and emit no ledger output.
+- **Cross-session ledger (D-021, D-028):** only committed sessions export; re-import updates in
+  place; undo restores the previous committed set; deleting a session leaves its edits orphaned
+  and visible.
+- **Partial failure (deferred until shell persistence wiring):** once sessions persist through a
+  shell, an unreadable input should be recorded with a warning and not silently omit the rest of
+  the session. The current pipeline/CLI and `Service::import` fail fast with an opaque input
+  index/error and do not create a partial session, even when a `SqliteStore` is provided.
 - **EMI warning:** card EMI + bank EMI in the same period produces a session warning, rows kept.
 - **Coverage:** missing statement month produces a session `coverage_gaps` warning; contiguous
   imports produce none (`RECONCILIATION.md` §14; unit coverage in `core/src/coverage.rs`,

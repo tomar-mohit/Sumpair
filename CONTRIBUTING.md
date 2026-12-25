@@ -1,18 +1,23 @@
 # Contributing
 
-Thanks for helping. This project is early (Phase 0): design docs plus a Rust engine scaffold
-(`core/`, `shells/cli/`) and a synthetic fixture-builder (`tools/fixture_builder/`). The most
-valuable contributions right now are **synthetic fixtures**, parser adapters, and doc review.
+Thanks for helping. This project is early: Phase 0 engine work is complete, the Phase 1
+foundation (session service + JSON-over-C FFI) and Phase 2 SQLite backend are started, and the
+Android UI is still missing. The workspace has `core/`, `shells/cli/`, `ffi/`, an opt-in
+`sqlite` feature, and the synthetic fixture-builder (`tools/fixture_builder/`). The most
+valuable contributions right now are **synthetic fixtures**, parser adapters, tests, and doc
+review.
 
 ## Development
 
 ```powershell
-cargo test --workspace
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-features
 python tools/fixture_builder/build_fixtures.py --check
 ```
 
 The fixture-builder needs `pip install -r tools/fixture_builder/requirements.txt` (see its
-README). CI runs the same checks.
+README). CI runs the same checks with all features enabled (including SQLite tests).
 
 ## Before you contribute
 
@@ -40,7 +45,7 @@ README). CI runs the same checks.
 ## How to add a bank/format
 
 1. Create a synthetic or fully anonymized sample.
-2. Implement an adapter per `docs/PARSERS.md` (once the adapter trait lands).
+2. Implement an adapter per `docs/PARSERS.md` against the trait in `core/src/adapter.rs`.
 3. Add fixtures + golden output + tests.
 4. Run the full suite; add a case for the bug/feature you fixed.
 5. Open a PR stating the bank, format, and statement type.

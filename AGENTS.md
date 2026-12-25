@@ -10,16 +10,22 @@ Guidance for coding agents working in this repo.
 
 ## Current state (do not be confused)
 
-- **Phase 0 only.** A Rust workspace exists: `core/` (`sumpair-core`: row/evidence wire model,
-  salted account identity, sign inference/integrity checks, row IDs, adapter contract,
-  `generic_csv` adapter, core-owned PDF extraction, `hdfc_savings_pdf`/`icici_savings_pdf`
-  adapters, in-memory reconciliation stages 1–6 including inclusive date-window filtering in
-  `core/src/filter.rs`, canonical ledger export in `core/src/export.rs`, ordered enrichment in
-  `core/src/enrich.rs`, session coverage checks in `core/src/coverage.rs`, target mappings in
-  `core/src/targets.rs`, and the in-memory orchestration pipeline in `core/src/pipeline.rs`) and
-  `shells/cli/` (`sumpair`, a real CLI harness over the pipeline with JSON/CSV/hledger/Firefly/
-  Actual output, rules, target-map, and date-window/own-name flags), plus the Python
-  `tools/fixture_builder/`. Storage and the Android project do not exist yet.
+- **Phase 0 complete; Phase 1 foundation + Phase 2 SQLite backend started.** A Rust workspace
+  exists: `core/` (`sumpair-core`: row/evidence wire model, salted account identity, sign
+  inference/integrity checks, row IDs, adapter contract, `generic_csv` adapter, core-owned PDF
+  extraction, `hdfc_savings_pdf`/`icici_savings_pdf` adapters, in-memory reconciliation stages 1–6
+  including inclusive date-window filtering in `core/src/filter.rs`, canonical ledger export in
+  `core/src/export.rs`, ordered enrichment in `core/src/enrich.rs`, session coverage checks in
+  `core/src/coverage.rs`, target mappings in `core/src/targets.rs`, the in-memory orchestration
+  pipeline in `core/src/pipeline.rs`, the Phase 1 foundation: `core/src/store.rs` with a `Store`
+  trait + in-memory `MemoryStore`, and `core/src/service.rs` orchestrating import, session
+  lifecycle/edits, accounts/rules, ledger union, and export; plus `core/src/sqlite_store.rs`
+  behind the opt-in `sqlite` feature with versioned migrations and `SqliteStore::open`/
+  `open_in_memory`), `shells/cli/` (`sumpair`, a real CLI harness over the pipeline with
+  JSON/CSV/hledger/Firefly/Actual output, rules, target-map, and date-window/own-name flags),
+  `ffi/` (`sumpair-ffi`, JSON-over-C ABI with versioned envelope/ops; no UniFFI), plus the Python
+  `tools/fixture_builder/`. SQLite is not yet wired into FFI/CLI/Android; the Android project,
+  D-021 occurrence/balance semantics, at-rest encryption, and encrypted backup do not exist yet.
 - `extract.py` is a **local prototype only**: a personal Python script used to validate the
   reconciliation pipeline on real statements. It is **not** the app and must **not** be ported
   as-is. It assumes personal data (own-name patterns, statement password from `.env`, personal
@@ -48,6 +54,12 @@ Guidance for coding agents working in this repo.
   settlement tiers, merge-guard refinements, cross-session ledger, fail-closed sign, file
   provenance) is likewise intentional. Read those ADRs before touching accounts, PDF handling,
   sign inference, or provenance.
+- The Phase 1 foundation (D-028: `Store` trait + `MemoryStore`, `Service`, JSON-over-C FFI) and
+  Phase 2 SQLite backend (D-029: feature-gated `SqliteStore`, migrations) are deliberate. SQLite
+  remains opt-in (`sqlite` feature) so default/WASM builds stay pure-Rust. Keep
+  `account_key`/raw filenames out of FFI responses/service views/errors, keep FFI unsafe scoped
+  to the C ABI crate, and do not add account-key derivation/binding to FFI without a designed
+  confirmation flow.
 - Export defaults and date-window/pipeline/CLI contracts are settled by D-024/D-025. Do not
   reorder date-window filtering before matching stages 1–5, remove `filter:date_window` evidence,
   or leak raw filenames/`account_key` into rows, warnings, errors, or exports.

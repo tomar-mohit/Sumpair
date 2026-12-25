@@ -1,6 +1,9 @@
 # Data Model
 
-> Status: planning. Conceptual schema; field names may change. Versioned via `schema_version`.
+> Status: planning plus Phase 1 foundation and Phase 2 SQLite backend. Conceptual schema; field
+> names may change. Versioned via `schema_version`. The in-memory `Store`/`Service` (D-028) and
+> opt-in `SqliteStore` with migrations (D-029) implement sessions, edits, accounts/rules, and the
+> committed-session ledger; shells/FFI do not open SQLite yet.
 
 ## 1. Normalized transaction row
 
@@ -154,9 +157,11 @@ One import run / batch. Import sessions make reconciliation repeatable and rever
     "merged": 120, "reversed_pairs": 2, "own_transfers": 6,
     "unmatched": 4, "warnings": 3
   },
-  "coverage_gaps": [                 // missing statement periods per account (RECONCILIATION.md §14)
-    { "account_key": "opaque-hash", "missing": ["2026-03-01/2026-03-31"] }
+  "coverage_gaps": [                 // internal per-account gaps (RECONCILIATION.md §14);
+    { "account_key": "opaque-hash",  // service/FFI views replace this with account_id/label
+      "missing": ["2026-03-01/2026-03-31"] }
   ],
+  "warnings": [],                    // session-level input/coverage warnings
   "status": "reviewed",             // imported | reviewed | committed | undone
   "notes": ""
 }
@@ -168,7 +173,12 @@ Rules:
 - File hashes support re-import detection and overlap warnings.
 - Sessions are local; nothing is uploaded.
 - `coverage_gaps` is advisory session metadata (missing statement periods, RECONCILIATION.md
-  §14); it never mutates rows and is shown as a review warning.
+  §14); it never mutates rows and is shown as a review warning. Stored gaps key by opaque
+  `account_key`, but service/FFI session views emit `account_id` + display label instead (never
+  `account_key`).
+- `stats` counts are derived, not recomputed at export: `merged` = consumed rows,
+  `reversed_pairs` = dropped reversal rows / 2, `own_transfers`/`unmatched` = surviving rows by
+  disposition, `warnings` = session warning count.
 - **Retention/deletion:** deleting a session wipes its rows and evidence (and any re-runnable
   raw payloads). There is no implicit retention period — data lives until the user deletes it
   or wipes the store.
@@ -186,11 +196,15 @@ Rules:
 Sessions are batches; the **ledger** is the deterministic union of `committed` sessions in commit
 order.
 
-- Lifecycle: `imported → reviewed → committed` (or `undone`). Only `committed` sessions feed the
-  default export; pending sessions are visible in review but excluded from the ledger.
+- Lifecycle: `imported → reviewed → committed`, undo `committed → undone`, and
+  `undone → reviewed`; same-status transitions are idempotent (D-028). Only `committed` sessions
+  feed the default export; pending sessions are visible in review but excluded from the ledger.
 - Cross-session dedupe is by stable content `id`: re-importing the same logical row updates it in
-  place instead of duplicating.
+  place instead of duplicating; the ledger union follows commit order, so later committed
+  sessions win duplicate ids.
 - Undo returns the ledger to the previous committed set; nothing is hard-deleted implicitly.
+  Deleting a session removes its rows/evidence but leaves edits keyed to lost rows orphaned and
+  surfaced, never silently dropped; re-importing a matching id re-applies them.
 - **Open:** `occurrence` scope across overlapping/superset imports and cumulative balance
   continuity across sessions (closing N vs. opening N+1) must be resolved before Phase 2 ships.
 
@@ -208,7 +222,10 @@ order.
 
 Never store full account numbers, card numbers, IFSC+account combos, or credentials.
 Rows reference the account via `account_id`; `account_label` is only the pre-match display
-fallback and must never be populated with a real account/card number.
+fallback and must never be populated with a real account/card number. Opaque salted
+`account_key`s may be linked to an account inside the store only through an explicit core
+binding operation; they are never exposed by service/FFI views or exports, and FFI does not
+expose key derivation/binding until a confirmation flow is designed (D-017, D-028).
 
 ## 5. Provider / rule
 
@@ -240,7 +257,19 @@ Rules are ordered; the first matching rule wins (same semantics as the original 
 | `edits` | user overrides + audit trail |
 | `catalog_cache` | optional community catalogue cache (Phase 4) |
 
-Backend candidate: SQLite embedded. Alternative for v1: plain JSON/CSV on disk. TBD.
+Backend: SQLite embedded (D-015), implemented opt-in in `core/src/sqlite_store.rs` (D-029);
+`MemoryStore` remains the default/test backend.
+
+Phase 1 implementation (`core/src/store.rs`; D-028): the `Store` trait + `MemoryStore` provide
+these tables in memory: sessions/rows, append-only edits with orphan detection, accounts +
+opaque account-key links, rules, and the per-install salt.
+
+Phase 2 SQLite implementation (`core/src/sqlite_store.rs`; D-029): `SqliteStore` persists the
+same tables in a local database behind the opt-in `sqlite` feature, with transactional
+`schema_migrations` (version 1), commit-order ledger tracking, and no raw filenames/passwords.
+Rows/evidence/rules/session metadata chunks use JSON columns; edits remain append-only without a
+foreign key so deleted-session edits survive as orphans. Database encryption and backup (D-014),
+D-021 occurrence/balance semantics, and shell wiring remain open.
 
 ## 7. Versioning & compatibility
 

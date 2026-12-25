@@ -139,6 +139,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `core/tests/export_targets.rs` covers all three mappings, mappings/privacy, pending flags,
     transfer/settlement isolation, unknown-currency errors, option defaults, and determinism;
     `shells/cli/` adds `--format hledger|firefly|actual` and `--target-map <PATH>` with tests.
+- Phase 2 SQLite persistence backend (D-029):
+  - `core/src/sqlite_store.rs` behind the opt-in `sqlite` feature (`rusqlite 0.37` bundled):
+    `SqliteStore::open`/`open_in_memory`, transactional versioned schema migrations
+    (`schema_migrations`, version 1), foreign keys/busy timeout, and local tables for install
+    salt, sessions/inputs/rows, append-only edits, accounts/account-key links, rules, and
+    commit-order ledger tracking.
+  - Contract parity with `MemoryStore`: validation order, lifecycle/idempotence, commit-order
+    dedupe by row id, surviving-only ledger ordering, edit overlay/orphans, sorted accounts/keys,
+    key conflicts, and rule update ordering.
+  - `StoreError::Storage` sanitized backend failures mapped to FFI `storage_error`; default/WASM
+    builds remain pure-Rust without SQLite.
+  - Tests: `core/tests/sqlite_store.rs` (reopen persistence, contract parity, migration
+    idempotence/version); CI now runs clippy/tests with `--all-features`.
+  - Docs updated: D-029, `AGENTS.md`, `README.md`, `ROADMAP.md`, `ARCHITECTURE.md`,
+    `DATA_MODEL.md`, `TESTING.md`, and this changelog.
+- Phase 1 foundation (D-028):
+  - `core/src/store.rs`: object-safe fallible `Store: Send` trait plus in-memory `MemoryStore`
+    covering sessions, rows, append-only edits with orphan detection, accounts/rules,
+    account-key links, install salt, lifecycle transitions, and commit-order ledger union with
+    in-place duplicate-id updates. SQLite remains Phase 2.
+  - `core/src/service.rs`: `Service` orchestration for import, session lifecycle/edits,
+    accounts/rules, ledger rows/export (JSON/CSV/hledger/Firefly/Actual), privacy-safe views
+    (redacted `account_key`, coverage gaps mapped to account id/label), derived stats, and
+    per-session export versions/hashes.
+  - `ffi/` (`sumpair-ffi`): versioned JSON-over-C ABI (`include/sumpair_ffi.h`), C ABI
+    lifecycle/call/string-free functions, mutex-serialized panic-safe handle, base64 inputs,
+    stable sanitized error codes, and ops for import, sessions, edits, ledger, accounts/rules,
+    and export. No account-key binding/list ops yet; no UniFFI dependency.
+  - `ExportOptions.source_file_hashes_by_session` resolves full-JSON `input_hash` per session
+    before falling back to the flat map; `Row.account_key` omits null when serialized.
+  - Tests: `core/tests/store_sessions.rs`, `core/tests/service_import.rs`,
+    `core/tests/export_ledger.rs` per-session hash test, and `ffi/tests/ffi_boundary.rs`.
+  - Docs updated: D-028, `AGENTS.md`, `README.md`, `ROADMAP.md`, `ARCHITECTURE.md`,
+    `DATA_MODEL.md`, `EXPORT.md`, `TESTING.md`, and this changelog.
 - PDF extraction & statement adapters (Phase 0):
   - `extract`: core-owned `PdfTextExtractor` trait and pure-Rust `pdf-extract` backend with
     transient-password handling, password-required/invalid-password errors, and unsupported

@@ -10,7 +10,8 @@ use crate::account::AccountKeyDeriver;
 use crate::model::{Minor, Row, SourceKind};
 
 /// Supported statement file formats.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum FileFormat {
     Pdf,
     Csv,
@@ -18,6 +19,15 @@ pub enum FileFormat {
 }
 
 impl FileFormat {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "pdf" => Some(Self::Pdf),
+            "csv" => Some(Self::Csv),
+            "xlsx" => Some(Self::Xlsx),
+            _ => None,
+        }
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Pdf => "pdf",

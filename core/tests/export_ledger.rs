@@ -236,6 +236,7 @@ fn json_ids_and_custom_options_respect_provenance() {
         engine_version: "engine-test".to_string(),
         rule_version: "rule-test".to_string(),
         source_file_hashes: source_hashes(),
+        source_file_hashes_by_session: Default::default(),
     };
     let exported = export_json_with(&rows, &options).unwrap();
     assert!(!exported.contains("SECRET-ACCOUNT-KEY"));
@@ -279,6 +280,7 @@ fn json_ids_and_custom_options_respect_provenance() {
         engine_version: "engine-test".to_string(),
         rule_version: "rule-test".to_string(),
         source_file_hashes: source_hashes(),
+        source_file_hashes_by_session: Default::default(),
     };
     let full = export_json_with(&rows, &full_options).unwrap();
     assert!(full.contains("DETAIL-ONLY exact merge"));
@@ -382,6 +384,42 @@ fn csv_exports_lossy_projection_in_stable_order() {
     let first = custom_reader.records().next().unwrap().unwrap();
     assert_eq!(first.get(19), Some("engine-test"));
     assert_eq!(first.get(20), Some("rule-test"));
+}
+
+#[test]
+fn per_session_input_hashes_override_flat_hash_map() {
+    let mut rows = export_rows();
+    let mut other = rows.iter().find(|row| row.id == "B2").unwrap().clone();
+    other.id = "OTHER-SESSION-ROW".to_string();
+    other.session_id = "session-b".to_string();
+    other.source_file_id = "input-1".to_string();
+    rows.push(other);
+    let options = ExportOptions {
+        source_file_hashes: BTreeMap::from([
+            ("input-1".to_string(), "flat-1".to_string()),
+            ("input-2".to_string(), "flat-2".to_string()),
+        ]),
+        source_file_hashes_by_session: BTreeMap::from([(
+            "session-a".to_string(),
+            BTreeMap::from([
+                ("input-1".to_string(), "sess-1".to_string()),
+                ("input-2".to_string(), "sess-2".to_string()),
+            ]),
+        )]),
+        ..ExportOptions::default()
+    };
+    let exported = export_json_with(&rows, &options).unwrap();
+    let value: Value = serde_json::from_str(&exported).unwrap();
+    let objects = value.as_array().unwrap();
+    let row_a1 = objects.iter().find(|row| row["id"] == "A1").unwrap();
+    assert_eq!(row_a1["source_file_sha256"], "sess-1");
+    let row_c1 = objects.iter().find(|row| row["id"] == "C1").unwrap();
+    assert_eq!(row_c1["source_file_sha256"], "sess-2");
+    let row_other = objects
+        .iter()
+        .find(|row| row["id"] == "OTHER-SESSION-ROW")
+        .unwrap();
+    assert_eq!(row_other["source_file_sha256"], "flat-1");
 }
 
 #[test]

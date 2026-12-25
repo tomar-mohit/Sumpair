@@ -1,8 +1,9 @@
 # Export
 
-> Status: Phase 0 baseline implemented (`core/src/export.rs`; D-024) and target mappings
-> implemented (`core/src/targets.rs`; D-027). Defines the canonical ledger export contract and
-> target mappings. The row itself is defined in [`DATA_MODEL.md`](DATA_MODEL.md) §1; this doc is
+> Status: Phase 0 baseline implemented (`core/src/export.rs`; D-024), target mappings
+> implemented (`core/src/targets.rs`; D-027), and committed-session ledger export wired through
+> `Service`/FFI (`core/src/service.rs`, `ffi/`; D-028). Defines the canonical ledger export
+> contract and target mappings. The row itself is defined in [`DATA_MODEL.md`](DATA_MODEL.md) §1; this doc is
 > its projection and the rules for which rows appear.
 
 ## 1. Canonical ledger export
@@ -32,9 +33,12 @@ units; presentation layers format them.
 
 By default the export is taken from **`committed` sessions only** (D-021); `imported`/`reviewed`
 sessions are visible in the app but excluded from the ledger until committed.
-The Phase 0 library takes caller-supplied rows (in-memory, no store), excludes `merged`/`dropped`
-dispositions, and sorts surviving rows by `(date, id)`; the caller/store owns the committed-only
-session filter until persistence lands in Phase 2.
+The low-level export functions take caller-supplied rows (in-memory), exclude `merged`/`dropped`
+dispositions, and sort surviving rows by `(date, id)`. In the Phase 1 foundation (D-028),
+`Service::export_ledger` and the FFI `export` op select only committed sessions from the `Store`
+(commit-order union, deduped by row id) before projecting; raw caller rows can still be exported
+through the low-level helpers. A feature-gated SQLite `Store` backend with migrations exists
+now (D-029), but no shell opens it yet; shell persistence wiring remains future work.
 
 | Disposition | Exported? | Note |
 |---|---|---|
@@ -126,16 +130,17 @@ Provenance levels (settled by D-024):
 - `ids` — minimum ledger fields plus evidence kind, rule, confidence, and related row ids; no
   refs, evidence detail, or file provenance.
 - `full` (JSON default) — adds typed `refs`, evidence `detail` and per-record versions,
-  `source_file_id`, optional sanitized `source_file_label`, the input `sha256` resolved from an
-  explicit `source_file_hashes` map (keyed by `source_file_id`), balance, source status, merchant
-  hint provenance, and `edited`. **Never** the raw filename/path, and never `account_key`
-  (D-017, D-023).
+  `source_file_id`, optional sanitized `source_file_label`, the input `sha256` resolved per
+  session first from `source_file_hashes_by_session` then the legacy flat `source_file_hashes`
+  map (both keyed by `source_file_id`), balance, source status, merchant hint provenance, and
+  `edited`. **Never** the raw filename/path, and never `account_key` (D-017, D-023).
 - CSV always uses the lossy projection (equivalent to `ids` plus warnings horizontally joined:
   no refs/detail, evidence flattened to `evidence_kinds`, `evidence_rules`, and
   `evidence_related_ids`). Warnings remain present so ambiguous rows stay visible.
 
 `ExportOptions` carries `provenance`, session `engine_version`/`rule_version` (defaults: current
-core constants), and the optional file-hash map. Canonical output is UTF-8, pretty JSON or LF
+core constants; the service uses the most recently committed session's versions), and the
+optional flat/per-session file-hash maps. Canonical output is UTF-8, pretty JSON or LF
 CSV, deterministic for the same rows and options.
 
 `detail` text must follow the privacy constraint in [`DATA_MODEL.md`](DATA_MODEL.md) §8 (no

@@ -354,6 +354,10 @@ now so the store can land later without migration churn.
 - An abstraction over the store lets a future swap (e.g. plain files) be mechanical, not
   architectural.
 
+**Implementation note:** the abstraction landed in D-028 (`Store` + `MemoryStore`) and the
+feature-gated SQLite backend/migrations in D-029 (`SqliteStore`). Shell wiring, D-021
+occurrence/balance semantics, and at-rest/backup (D-014) remain open.
+
 ---
 
 ## D-016: `extract.py` — reference prototype only; scrub personal data before code work
@@ -715,6 +719,111 @@ settlement as income/expense, need no floats, and preserve the privacy and pendi
 `shells/cli/tests/cli.rs` cover mapping semantics, privacy exclusions, pending flags,
 transfer/settlement isolation, currency exponent failures, option defaults, and CLI formats/maps.
 OFX/QIF and Firefly split grouping remain later work.
+
+---
+
+## D-028: Phase 1 foundation - session service, in-memory store, and JSON-over-C FFI
+
+**Status:** accepted (Phase 1 foundation)
+
+**Context:** Phase 1 shells (Android first) need a stable boundary into the core and a reviewable
+session lifecycle, but SQLite persistence is deliberately deferred to Phase 2 (D-015) and several
+long-horizon questions (D-008, D-014, D-021 occurrence/balance scope) are still open. We need the
+store contract, service orchestration, and cross-platform ABI now without picking a database,
+UniFFI, or a shell framework prematurely.
+
+**Decision:**
+- **Store contract (`core/src/store.rs`):** add a fallible, object-safe `Store: Send` trait with
+  opaque session IDs, accounts (display metadata only, never full numbers), rules, and append-only
+  row edits, plus an in-memory `MemoryStore` with injectable install salt. Session lifecycle is
+  `imported -> reviewed -> committed`, undo `committed -> undone`, and `undone -> reviewed`;
+  same-status transitions are idempotent. Only `committed` sessions feed the ledger: union rows
+  in commit order with later commits updating duplicate row IDs in place; only surviving rows
+  (`posted`/`warning`) are included; edits overlay in insertion order and are re-applied by row
+  ID; orphaned edits are surfaced, never dropped. Deleting a session removes its rows but leaves
+  edits orphaned. Account-key binding is an explicit core operation, never guessed. No on-disk
+  store or migration engine is introduced here; SQLite remains Phase 2 behind this trait.
+- **Service (`core/src/service.rs`):** `Service` coordinates the existing pipeline and store for
+  import, session lifecycle, edits, accounts/rules, ledger queries, and ledger export. Privacy
+  views redact `account_key` and resolve coverage gaps to `account_id`/display label only. Raw
+  filenames and passwords are not persisted; `Row.account_key` is omitted from serialized row
+  views when absent. Import stats record merged, reversed pairs, own transfers, unmatched, and
+  warning counts. Input errors fail the import without creating a partial session in this slice
+  (partial-failure sessions remain future store work, D-021).
+- **Per-session export provenance:** `ExportOptions.source_file_hashes_by_session` is additive;
+  full JSON resolves `input_hash` from the row's session-specific map first, then the legacy flat
+  `source_file_hashes` map. Service exports use the committed ledger's per-session hashes and the
+  versions of the most recently committed session (falling back to current constants).
+- **FFI crate (`ffi/`, `sumpair-ffi`):** expose a versioned JSON-over-C ABI
+  (`sumpair_ffi_api_version`, `sumpair_ffi_new`, `sumpair_ffi_call`, `sumpair_ffi_free`,
+  `sumpair_ffi_string_free`; header `ffi/include/sumpair_ffi.h`) rather than adopting UniFFI in
+  Phase 1. Requests/responses are JSON envelopes (`{"op":...}` / `{"ok":...}` or
+  `{"ok":false,"error":{"code","message"}}`); file bytes and PDF passwords are base64/JSON
+  transient inputs. The handle owns a mutex-serialized `Engine`; calls are panic-safe
+  (`catch_unwind`) and null/invalid-UTF-8 safe. Ops cover version, import, session queries and
+  lifecycle, edits/orphan listing, ledger rows, accounts/rules, and ledger export. Account-key
+  derivation/binding and listing keys are intentionally not exposed until a safe confirmation flow
+  exists. Errors are sanitized and use stable machine codes; no raw filenames, `account_key`,
+  passwords, or statement contents are logged or returned.
+- **Explicit unsafe scope:** workspace lints keep `unsafe_code = "forbid"` for core/CLI; the FFI
+  crate owns its C ABI `unsafe` with `unsafe_op_in_unsafe_fn = "deny"` rather than a blanket
+  workspace opt-out.
+
+**Consequences:** new `core` tests (`store_sessions`, `service_import`, updated `export_ledger`)
+and `ffi` boundary tests (`ffi_boundary`) cover lifecycle, commit-order dedupe, edits/orphans,
+export privacy and per-session hashes, envelope/C ABI round trips. Docs updated for the module,
+crate, and still-planned SQLite backend. Phase 2 persistence/migrations, encrypted backup (D-014),
+account-key confirmation UI, and D-021 cross-session occurrence/balance semantics remain open.
+
+**Later note:** D-029 landed the SQLite backend/migrations behind the `sqlite` feature;
+encrypted backup (D-014), account-key confirmation UI, D-021 semantics, and shell SQLite wiring
+remain open.
+
+---
+
+## D-029: SQLite persistence backend and schema migrations
+
+**Status:** accepted (Phase 2 foundation)
+
+**Context:** D-015 chose embedded SQLite behind a `Store` abstraction, and D-028 landed the
+fallible `Store` trait with an in-memory `MemoryStore`. The next durability step is a real
+on-disk backend that preserves the accepted D-021 session/ledger semantics without coupling the
+portable/WASM core to native SQLite. Encrypted at-rest protection and backup (D-014), D-021
+cross-session occurrence/balance semantics, and shell persistence wiring remain open.
+
+**Decision:**
+- **Feature-gated backend:** add `core/src/sqlite_store.rs` behind the optional `sqlite` crate
+  feature (`rusqlite 0.37` with bundled SQLite), so default/WASM builds remain pure-Rust and
+  unchanged. `SqliteStore::open(path)` creates/migrates a local database and
+  `SqliteStore::open_in_memory()` provides an ephemeral backend for tests/scratch use. No shell
+  or FFI constructor is wired to SQLite yet; `Service::new` already accepts any boxed `Store`.
+- **Versioned migrations:** `schema_migrations` records applied versions and migrations run
+  transactionally on open (currently version 1). Connections enable `foreign_keys = ON` and a
+  5-second `busy_timeout`. Migrations are append-only; never rewrite an applied version.
+- **Schema version 1:** tables for `meta` (install salt), `sessions` (ordered metadata),
+  `session_inputs`, `session_rows` (row JSON + position + indexes, preserving duplicates within
+  a session like `MemoryStore`), `edits` (append-only sequence, no FK to rows so user edits
+  survive deletion as orphans), `accounts`, `account_keys` (opaque internal links), `rules`
+  (JSON + insertion/update sequence), and `committed_order` (commit-order ledger union).
+- **Contract parity:** `SqliteStore` matches `MemoryStore` validation order and semantics:
+  imported-only creation, lifecycle transitions/idempotent same-status, commit-order dedupe by
+  row id (later committed wins in place), surviving-only ledger rows sorted by `(date, id)`,
+  edits overlaid in insertion order, orphan surfacing/re-application, sorted account/key lists,
+  first-write-wins account-key conflict, and rule update-in-place ordering.
+- **Error/privacy handling:** backend failures surface as `StoreError::Storage` with sanitized
+  messages; no `account_key`, raw filename/path, password, or statement bytes enter stored records
+  or error text. FFI maps storage failures to the stable `storage_error` code. The database file
+  itself is local data and must be excluded from platform cloud backup per `ARCHITECTURE.md` §7.
+- **Out of scope:** database/page encryption, encrypted full-store backup (D-014), D-021
+  occurrence/balance-continuity decisions, Android/desktop UI wiring, and raw input payload
+  retention are not introduced here.
+
+**Consequences:** `core/tests/sqlite_store.rs` covers reopen persistence (sessions, rows, edits,
+accounts/keys/rules/salt), contract parity (validation, lifecycle, ledger commit order/dedupe,
+orphan edits, key conflicts), and migration version/idempotence. CI runs the SQLite feature/tests.
+`README.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, `TESTING.md`, `AGENTS.md`, and
+`CHANGELOG.md` updated. A shell still needs to choose/open the database path (and resolve D-021
+before Phase 2 ships) to make persistence user-visible.
 
 ---
 
